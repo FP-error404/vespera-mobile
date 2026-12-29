@@ -39,7 +39,7 @@ function spawnEnemy(options = {}) {
     vy: 0,
     hp, maxHp: hp, r: stats.r, color: stats.color,
     t: Math.random() * Math.PI * 2,
-    shootTimer: 700 + Math.random() * 900,
+    shootTimer: 1400 + Math.random() * 900,
     warning: 0,
     lockedY: y,
     flashTimer: 0,
@@ -66,28 +66,25 @@ function spawnWave() {
         ["drifter", center, 0],
         ["weaver", center - 112, 95],
         ["weaver", center + 112, 95],
-        ["spreader", center - 58, 205],
-        ["spreader", center + 58, 205]
+        ["spreader", center, 205]
       ]
     },
     {
       name: "STAIRCASE",
       members: [
         ["sniper", canvas.height * 0.19, 0],
-        ["drifter", canvas.height * 0.37, 85],
-        ["charger", canvas.height * 0.55, 170],
-        ["spreader", canvas.height * 0.73, 255],
-        ["sniper", canvas.height * 0.87, 340]
+        ["drifter", canvas.height * 0.40, 105],
+        ["charger", canvas.height * 0.64, 210],
+        ["sniper", canvas.height * 0.84, 315]
       ]
     },
     {
       name: "ARMORED ESCORT",
       members: [
         ["shielder", center, 0],
-        ["drifter", center - 120, 115],
-        ["drifter", center + 120, 115],
-        ["charger", center - 48, 235],
-        ["charger", center + 48, 235]
+        ["drifter", center - 120, 120],
+        ["drifter", center + 120, 120],
+        ["charger", center, 240]
       ]
     },
     {
@@ -95,9 +92,8 @@ function spawnWave() {
       members: [
         ["spreader", canvas.height * 0.28, 0],
         ["spreader", canvas.height * 0.72, 0],
-        ["sniper", canvas.height * 0.42, 130],
-        ["sniper", canvas.height * 0.58, 130],
-        ["orb", center, 275]
+        ["sniper", canvas.height * 0.50, 165],
+        ["orb", center, 300]
       ]
     }
   ];
@@ -150,8 +146,13 @@ function resolveWaveEnemy(enemy, wasKilled) {
 }
 
 function fireEnemyBullet(x, y, vx, vy, speedScale = 1, color = "#ff5da2", shape = "orb") {
-  enemyBullets.push({ x, y, vx: vx * speedScale, vy: vy * speedScale,
-    r: shape === "lance" ? 7 : 6, grazed: false, color, shape });
+  // Batas global menjaga layar tetap punya ruang kosong untuk menghindar.
+  if (enemyBullets.length >= CONFIG.maxEnemyBullets) return;
+  enemyBullets.push({
+    x, y, vx: vx * speedScale, vy: vy * speedScale,
+    r: shape === "lance" ? 5.5 : 4.5,
+    grazed: false, color, shape
+  });
 }
 
 function enemyShoot(enemy) {
@@ -159,40 +160,42 @@ function enemyShoot(enemy) {
   const dy = (enemy.type === "sniper" ? enemy.lockedY : player.y) - enemy.y;
   const distance = Math.max(1, Math.hypot(dx, dy));
   const baseAngle = Math.atan2(dy, dx);
-  const speed = CONFIG.enemyBulletSpeed + rank() * 9;
+  const speed = CONFIG.enemyBulletSpeed + Math.min(24, rank() * 5);
 
   if (enemy.type === "charger") return;
   if (enemy.type === "spreader") {
-    for (const offset of [-0.58, -0.29, 0, 0.29, 0.58]) {
+    // Tiga peluru membentuk kipas lebar dengan celah yang mudah dibaca.
+    for (const offset of [-0.48, 0, 0.48]) {
       fireEnemyBullet(enemy.x, enemy.y + 8, Math.cos(baseAngle + offset),
-        Math.sin(baseAngle + offset), speed * 0.88, "#f9a8d4", "orb");
+        Math.sin(baseAngle + offset), speed * 0.76, "#f9a8d4", "orb");
     }
     sfx(240, 0.09, "triangle", 0.025);
     return;
   }
   if (enemy.type === "orb") {
-    for (let i = 0; i < 12; i++) {
-      const angle = (Math.PI * 2 * i / 12) + enemy.t * 0.25;
+    // Pola radial dipangkas dari 12 ke 8 arah.
+    for (let i = 0; i < 8; i++) {
+      const angle = (Math.PI * 2 * i / 8) + enemy.t * 0.18;
       fireEnemyBullet(enemy.x, enemy.y, Math.cos(angle), Math.sin(angle),
-        speed * 0.78, "#c084fc", "orb");
+        speed * 0.62, "#c084fc", "orb");
     }
     sfx(190, 0.16, "sawtooth", 0.035);
     return;
   }
   if (enemy.type === "shielder") {
-    for (const offset of [-0.26, 0, 0.26]) {
-      fireEnemyBullet(enemy.x, enemy.y, Math.cos(baseAngle + offset),
-        Math.sin(baseAngle + offset), speed * 0.82, "#a78bfa", "orb");
-    }
+    // Shielder menembak satu orb terarah, bukan tiga peluru sekaligus.
+    fireEnemyBullet(enemy.x, enemy.y, Math.cos(baseAngle), Math.sin(baseAngle),
+      speed * 0.68, "#a78bfa", "orb");
     return;
   }
-  const extra = enemy.type === "sniper" ? 2.05 : enemy.type === "weaver" ? 1.15 : 1;
+  const extra = enemy.type === "sniper" ? 1.42 : enemy.type === "weaver" ? 1.0 : 0.9;
   fireEnemyBullet(enemy.x, enemy.y + 8, dx / distance, dy / distance,
     speed * extra, enemy.type === "sniper" ? "#fbbf24" : "#ff5da2",
     enemy.type === "sniper" ? "lance" : "orb");
 }
 
 function spawnBoss() {
+  enemyBullets = [];
   boss = { x: canvas.width + 100, y: canvas.height * 0.5, hp: 150, maxHp: 150,
     phase: 1, t: 0, shootTimer: 1.1, flashTimer: 0, entered: false, rushTimer: 0 };
   shake = Math.max(shake, 7);
@@ -216,6 +219,7 @@ function updateBoss(dt) {
   const nextPhase = ratio <= 0.33 ? 3 : ratio <= 0.66 ? 2 : 1;
   if (nextPhase !== boss.phase) {
     boss.phase = nextPhase;
+    enemyBullets = [];
     shake = Math.max(shake, 8);
     addFloatingText(boss.x, boss.y - 90, "PHASE " + boss.phase, "#ff5da2");
   }
@@ -226,23 +230,23 @@ function updateBoss(dt) {
     const len = Math.max(1, Math.hypot(dx, dy));
     if (boss.phase === 1) {
       const a = Math.atan2(dy, dx);
-      for (const off of [-0.5, -0.25, 0, 0.25, 0.5]) {
+      for (const off of [-0.36, 0, 0.36]) {
         fireEnemyBullet(boss.x - 36, boss.y, Math.cos(a + off), Math.sin(a + off),
-          CONFIG.enemyBulletSpeed * 1.15, "#ff5da2");
+          CONFIG.enemyBulletSpeed * 0.82, "#ff5da2");
       }
-      boss.shootTimer = 1.45;
+      boss.shootTimer = 2.15;
     } else if (boss.phase === 2) {
-      for (let i = 0; i < 12; i++) {
-        const a = Math.PI * 2 * i / 12 + boss.t;
+      for (let i = 0; i < 8; i++) {
+        const a = Math.PI * 2 * i / 8 + boss.t;
         fireEnemyBullet(boss.x, boss.y, Math.cos(a), Math.sin(a),
-          CONFIG.enemyBulletSpeed * 0.95, "#c084fc");
+          CONFIG.enemyBulletSpeed * 0.68, "#c084fc");
       }
-      boss.shootTimer = 1.8;
+      boss.shootTimer = 2.65;
     } else {
       fireEnemyBullet(boss.x - 38, boss.y, dx / len, dy / len,
-        CONFIG.enemyBulletSpeed * 1.9, "#fbbf24", "lance");
+        CONFIG.enemyBulletSpeed * 1.35, "#fbbf24", "lance");
       boss.rushTimer = 0.35;
-      boss.shootTimer = 0.85;
+      boss.shootTimer = 1.55;
     }
   }
   if (boss.rushTimer > 0) {
@@ -271,7 +275,7 @@ function hitPlayer() {
   combo = 0;
   comboTimer = 0;
   comboRewardTier = 0;
-  player.invincible = 2;
+  player.invincible = 2.8;
   enemyBullets = [];
   shake = Math.max(shake, 14);
   slowMoTimer = 0.3;

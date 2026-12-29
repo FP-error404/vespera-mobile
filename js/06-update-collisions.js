@@ -86,7 +86,17 @@ function update(dt) {
     nextBossAt += 60;
   }
   waveTimer -= dt;
-  if (waveTimer <= 0) { spawnWave(); waveTimer = 23 + Math.random() * 8; }
+  const waveWaiting = waveTimer <= 0;
+  if (waveWaiting) {
+    // Wave baru hanya dimulai setelah layar cukup longgar.
+    if (!boss && enemies.length <= 2 && waveRecords.size === 0) {
+      spawnWave();
+      waveTimer = 28 + Math.random() * 8;
+    } else {
+      // Tahan spawn reguler dan cek lagi sebentar lagi agar wave tidak tertunda selamanya.
+      waveTimer = 1;
+    }
+  }
 
   let moveX = 0;
   let moveY = 0;
@@ -131,8 +141,12 @@ function update(dt) {
 
   spawnTimer -= dt * 1000;
   if (spawnTimer <= 0) {
-    spawnEnemy();
-    spawnTimer = Math.max(430, CONFIG.enemySpawnMs - rank() * 85);
+    // Musuh reguler tidak menumpuk di atas satu wave atau boss.
+    if (!boss && !waveWaiting && waveRecords.size === 0 &&
+        enemies.length < CONFIG.maxActiveEnemies - 1) {
+      spawnEnemy();
+    }
+    spawnTimer = Math.max(1650, CONFIG.enemySpawnMs - rank() * 55) + Math.random() * 300;
   }
 
   for (const bullet of bullets) {
@@ -179,18 +193,18 @@ function update(dt) {
       enemy.warning -= dt;
       if (enemy.warning <= 0) {
         enemyShoot(enemy);
-        enemy.shootTimer = 1750 + Math.random() * 450;
+        enemy.shootTimer = 2600 + Math.random() * 550;
       }
     } else if (enemy.type !== "charger" && enemy.shootTimer <= 0 &&
         enemy.x > 20 && enemy.x < canvas.width - 20) {
       if (enemy.type === "sniper") {
-        enemy.warning = 0.85;
+        enemy.warning = 1.05;
         enemy.lockedY = player.y;
         addFloatingText(enemy.x, enemy.y - enemy.r - 8, "LOCK ON", "#fbbf24");
       } else {
         enemyShoot(enemy);
       }
-      enemy.shootTimer = Math.max(850, 2050 - rank() * 115) + Math.random() * 600;
+      enemy.shootTimer = Math.max(1750, 2750 - rank() * 55) + Math.random() * 650;
     }
   }
   updateBoss(dt);

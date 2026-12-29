@@ -10,7 +10,7 @@ const CANVAS_DRAG_THRESHOLD = 18;
 const CONFIG = {
   playerSpeed: 330,
   playerSize: 155,
-  playerHitbox: 5,
+  playerHitbox: 4.5,
   frameMs: 90,
   scrollSpeed: 110,
 
@@ -29,10 +29,12 @@ const CONFIG = {
     foreground: 28
   },
 
-  enemySpawnMs: 1150,
-  enemySpeed: 82,
-  enemyBulletSpeed: 145,
-  startLives: 3,
+  enemySpawnMs: 2200,
+  enemySpeed: 78,
+  enemyBulletSpeed: 112,
+  maxEnemyBullets: 30,
+  maxActiveEnemies: 6,
+  startLives: MAX_LIVES,
   startBombs: 3
 };
 
