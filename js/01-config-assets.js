@@ -72,7 +72,7 @@ function loadImage(src) {
     img.failed = true;
     console.error("Gagal memuat gambar:", src);
   };
-  img.src = src;
+  img.src = (window.ASSET_DATA || {})[src] || src;
   return img;
 }
 

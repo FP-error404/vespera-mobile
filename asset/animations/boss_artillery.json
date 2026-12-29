@@ -1,0 +1,57 @@
+{
+ "name": "boss_artillery",
+ "status": "PNG belum dibuat",
+ "file": "asset/bosses/boss_artillery_sheet.png",
+ "frameWidth": 320,
+ "frameHeight": 320,
+ "columns": 12,
+ "rows": 7,
+ "anchor": {
+  "x": 0.5,
+  "y": 0.5
+ },
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frameCount": 8,
+   "frameDuration": 120,
+   "loop": true
+  },
+  "intro": {
+   "row": 1,
+   "frameCount": 10,
+   "frameDuration": 110,
+   "loop": false
+  },
+  "charge": {
+   "row": 2,
+   "frameCount": 10,
+   "frameDuration": 90,
+   "loop": false
+  },
+  "attack": {
+   "row": 3,
+   "frameCount": 12,
+   "frameDuration": 80,
+   "loop": false
+  },
+  "hurt": {
+   "row": 4,
+   "frameCount": 3,
+   "frameDuration": 50,
+   "loop": false
+  },
+  "phase": {
+   "row": 5,
+   "frameCount": 10,
+   "frameDuration": 140,
+   "loop": false
+  },
+  "death": {
+   "row": 6,
+   "frameCount": 12,
+   "frameDuration": 120,
+   "loop": false
+  }
+ }
+}

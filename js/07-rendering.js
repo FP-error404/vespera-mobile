@@ -112,7 +112,8 @@ function drawEnemy(enemy) {
     ctx.shadowBlur = 0;
   }
 
-  if (sprite && sprite.complete && sprite.naturalWidth > 0 && !sprite.failed) {
+  if (drawEnemySheet(enemy)) {
+  } else if (sprite && sprite.complete && sprite.naturalWidth > 0 && !sprite.failed) {
     const aspect = sprite.naturalWidth / sprite.naturalHeight;
     const targetH = r * (enemy.type === "orb" ? 2.55 : enemy.type === "shielder" ? 2.62 : 2.58);
     const targetW = targetH * aspect;
@@ -219,10 +220,11 @@ function drawBoss() {
   if (!boss) return;
   ctx.save();
   ctx.translate(boss.x, boss.y);
-  const bossSprite = ENEMY_SPRITES.charger;
+  const bossSprite = ENEMY_SPRITES[["bomber", "weaver", "charger", "orb"][boss.kind]]; // pengganti sementara
   const hasBossSprite = bossSprite && bossSprite.complete && bossSprite.naturalWidth > 0 && !bossSprite.failed;
   ctx.shadowColor = boss.color; ctx.shadowBlur = 24;
-  if (hasBossSprite) {
+  if (drawBossSheet()) {
+  } else if (hasBossSprite) {
     const aspect = bossSprite.naturalWidth / bossSprite.naturalHeight;
     const h = 164;
     if (boss.flashTimer > 0) ctx.filter = "brightness(2.1)";

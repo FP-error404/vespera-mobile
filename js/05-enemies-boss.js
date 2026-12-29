@@ -336,6 +336,7 @@ function updateBoss(dt) {
       h.at -= dt;
       if (h.at > 0) continue;
       h.done = true;
+      onBossStrike(h);
       if (h.r) {
         explosions.push({ x: h.x, y: h.y, r: 4, maxR: h.r, life: 0.25, maxLife: 0.25, color: boss.color });
         sfx(90, 0.18, "sawtooth", 0.07);
