@@ -1,0 +1,21 @@
+{
+ "name": "chain_lightning",
+ "status": "PNG belum dibuat",
+ "file": "asset/effects/chain_lightning_sheet.png",
+ "frameWidth": 512,
+ "frameHeight": 128,
+ "columns": 6,
+ "rows": 1,
+ "anchor": {
+  "x": 0.5,
+  "y": 0.5
+ },
+ "animations": {
+  "play": {
+   "row": 0,
+   "frameCount": 6,
+   "frameDuration": 70,
+   "loop": true
+  }
+ }
+}

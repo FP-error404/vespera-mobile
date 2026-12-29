@@ -1,0 +1,21 @@
+{
+ "name": "fire_explosion",
+ "status": "PNG tersedia",
+ "file": "asset/effects/fire_explosion_sheet.png",
+ "frameWidth": 256,
+ "frameHeight": 256,
+ "columns": 10,
+ "rows": 1,
+ "anchor": {
+  "x": 0.5,
+  "y": 0.5
+ },
+ "animations": {
+  "play": {
+   "row": 0,
+   "frameCount": 10,
+   "frameDuration": 70,
+   "loop": false
+  }
+ }
+}

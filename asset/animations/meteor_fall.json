@@ -1,0 +1,21 @@
+{
+ "name": "meteor_fall",
+ "status": "PNG belum dibuat",
+ "file": "asset/effects/meteor_fall_sheet.png",
+ "frameWidth": 192,
+ "frameHeight": 256,
+ "columns": 6,
+ "rows": 1,
+ "anchor": {
+  "x": 0.5,
+  "y": 0.5
+ },
+ "animations": {
+  "play": {
+   "row": 0,
+   "frameCount": 6,
+   "frameDuration": 70,
+   "loop": true
+  }
+ }
+}

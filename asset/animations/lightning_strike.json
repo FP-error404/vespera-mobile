@@ -1,0 +1,21 @@
+{
+ "name": "lightning_strike",
+ "status": "PNG belum dibuat",
+ "file": "asset/effects/lightning_strike_sheet.png",
+ "frameWidth": 256,
+ "frameHeight": 512,
+ "columns": 8,
+ "rows": 1,
+ "anchor": {
+  "x": 0.5,
+  "y": 0.5
+ },
+ "animations": {
+  "play": {
+   "row": 0,
+   "frameCount": 8,
+   "frameDuration": 70,
+   "loop": false
+  }
+ }
+}

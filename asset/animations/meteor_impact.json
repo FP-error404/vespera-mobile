@@ -1,0 +1,21 @@
+{
+ "name": "meteor_impact",
+ "status": "PNG belum dibuat",
+ "file": "asset/effects/meteor_impact_sheet.png",
+ "frameWidth": 320,
+ "frameHeight": 320,
+ "columns": 10,
+ "rows": 1,
+ "anchor": {
+  "x": 0.5,
+  "y": 0.5
+ },
+ "animations": {
+  "play": {
+   "row": 0,
+   "frameCount": 10,
+   "frameDuration": 70,
+   "loop": false
+  }
+ }
+}

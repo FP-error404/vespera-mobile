@@ -1,0 +1,51 @@
+{
+ "name": "spreader",
+ "status": "PNG belum dibuat",
+ "file": "asset/enemies/spreader_sheet.png",
+ "frameWidth": 224,
+ "frameHeight": 224,
+ "columns": 8,
+ "rows": 6,
+ "anchor": {
+  "x": 0.5,
+  "y": 0.5
+ },
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frameCount": 6,
+   "frameDuration": 130,
+   "loop": true
+  },
+  "move": {
+   "row": 1,
+   "frameCount": 6,
+   "frameDuration": 100,
+   "loop": true
+  },
+  "charge": {
+   "row": 2,
+   "frameCount": 6,
+   "frameDuration": 110,
+   "loop": false
+  },
+  "attack": {
+   "row": 3,
+   "frameCount": 8,
+   "frameDuration": 50,
+   "loop": false
+  },
+  "hurt": {
+   "row": 4,
+   "frameCount": 3,
+   "frameDuration": 40,
+   "loop": false
+  },
+  "death": {
+   "row": 5,
+   "frameCount": 8,
+   "frameDuration": 70,
+   "loop": false
+  }
+ }
+}

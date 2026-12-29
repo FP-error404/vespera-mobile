@@ -1,0 +1,21 @@
+{
+ "name": "large_explosion",
+ "status": "PNG belum dibuat",
+ "file": "asset/effects/large_explosion_sheet.png",
+ "frameWidth": 384,
+ "frameHeight": 384,
+ "columns": 12,
+ "rows": 1,
+ "anchor": {
+  "x": 0.5,
+  "y": 0.5
+ },
+ "animations": {
+  "play": {
+   "row": 0,
+   "frameCount": 12,
+   "frameDuration": 70,
+   "loop": false
+  }
+ }
+}
