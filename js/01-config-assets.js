@@ -33,6 +33,8 @@ const CONFIG = {
   enemyBulletSpeed: 112,
   maxEnemyBullets: 22,
   maxActiveEnemies: 6,
+  magnetRadius: 5000,
+  collectDist: 35,
   startHp: MAX_HP,
   startBombs: 3
 };

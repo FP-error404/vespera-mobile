@@ -81,8 +81,9 @@ function releaseUltimate() {
   for (const e of enemies) { e.hp -= 30; e.flashTimer = 0.2; damageText(e.x, e.y - e.r, 30, true); }
   if (boss) {
     boss.q = [], boss.hz = [];
-    const d = Math.round(Math.min(boss.hp - 1, boss.maxHp * 0.2));
-    boss.hp -= d; boss.flashTimer = 0.25; damageText(boss.x, boss.y - 66, d, true);
+    // Tidak boleh negatif: damage negatif akan menambah HP boss.
+    const d = Math.max(0, Math.floor(Math.min(boss.hp - 1, boss.maxHp * 0.2)));
+    if (d > 0) { boss.hp -= d; boss.flashTimer = 0.25; damageText(boss.x, boss.y - 66, d, true); }
   }
   for (const c of ["#e9d5ff", "#5eead4", "#c084fc"]) makeParticles(player.x, player.y, c, 30, 520);
   [55, 82, 660].forEach((f) => sfx(f, 0.9, "sawtooth", 0.13));
@@ -156,7 +157,7 @@ function dropPowerup(x, y) {
   const list = Object.entries(PICKUPS);
   let roll = Math.random() * list.reduce((s, [, v]) => s + v[0], 0);
   const [type] = list.find(([, v]) => (roll -= v[0]) <= 0);
-  powerups.push({ x, y, vy: 48, type, r: 15, phase: Math.random() * 6 });
+  powerups.push({ x, y, vy: -90, type, r: 15, phase: Math.random() * 6 });
 }
 function collectPowerup(item) {
   const t = item.type;

@@ -37,6 +37,8 @@ function loop(now) {
   const dt = Math.min(0.033, (now - lastTime) / 1000);
   lastTime = now;
   if (!paused) update(dt);
+  // Jaring pengaman: HP 0 selalu memunculkan Game Over, dari sumber damage apa pun.
+  if (playerHp <= 0 && !document.body.classList.contains("is-over")) { gameOver = true; finishGame(); }
   draw(now);
   requestAnimationFrame(loop);
 }

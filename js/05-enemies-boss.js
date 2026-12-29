@@ -10,6 +10,7 @@ function tier() { return elapsed < 60 ? 0 : elapsed < 120 ? 1 : elapsed < 240 ? 
 function heat() { return Math.min(1, elapsed / 300 + Math.max(0, bossCount - (boss ? 1 : 0)) * 0.08 + waveNumber * 0.01); }
 
 function spawnEnemy(options = {}) {
+  if (enemies.length >= CONFIG.maxActiveEnemies) return; // batas global, termasuk elite
   let type = options.type;
   if (!type) {
     const pool = ["drifter", "drifter", "spreader", "spreader"];
@@ -116,6 +117,10 @@ function spawnWave() {
   pattern.members.forEach(([type, y, xOffset]) => {
     spawnEnemy({ type, y, xOffset, waveId: waveNumber });
   });
+  // Hitung hanya anggota yang benar-benar muncul, supaya wave tidak menggantung.
+  const record = waveRecords.get(waveNumber);
+  record.total = record.remaining = enemies.filter((e) => e.waveId === waveNumber).length;
+  if (!record.total) waveRecords.delete(waveNumber);
   activeWaveLabel = "WAVE " + waveNumber + " · " + pattern.name;
   addFloatingText(canvas.width / 2, 105, "WAVE " + waveNumber + " · " + pattern.name, "#f9a8d4");
   impact(0, 1.5, 160);

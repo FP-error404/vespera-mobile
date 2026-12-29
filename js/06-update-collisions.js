@@ -78,7 +78,7 @@ function update(dt) {
     rankFlash = 1.8;
     sfx(520, 0.18, "triangle", 0.07);
   }
-  if (elapsed >= nextBossAt && !boss) {
+  if (elapsed >= nextBossAt && !boss && enemies.length < CONFIG.maxActiveEnemies) {
     spawnBoss();
   }
   waveTimer -= dt;
@@ -264,7 +264,7 @@ function update(dt) {
       score += 100 * combo;
       if (enemy.elite) {
         score += 600;
-        powerups.push({ x: enemy.x, y: enemy.y, vy: 48, type: Math.random() < 0.5 ? "bomb" : "rapid", r: 15, phase: 0 });
+        powerups.push({ x: enemy.x, y: enemy.y, vy: -90, type: Math.random() < 0.5 ? "bomb" : "rapid", r: 15, phase: 0 });
       }
       resolveWaveEnemy(enemy, true);
       if (combo >= 5 && comboRewardTier < 1) {
@@ -330,18 +330,28 @@ function update(dt) {
     }
   }
 
-  for (const item of powerups) {
-    item.y += item.vy * dt;
-    item.phase += dt * 4;
-  }
+  // Item: pop kecil ke atas lalu diam; dalam radius magnet ditarik ke pemain.
   for (const item of powerups) {
     if (gameOver) break;
-    if (Math.hypot(item.x - player.x, item.y - player.y) < item.r + 24) {
+    item.phase += dt * 4;
+    item.y += item.vy * dt;
+    item.vy = Math.min(0, item.vy + 240 * dt);
+    const dx = player.x - item.x, dy = player.y - item.y;
+    const d = Math.hypot(dx, dy);
+    if (d > 0 && d < CONFIG.magnetRadius) {
+      const step = Math.min(d, (220 + 780 * (1 - d / CONFIG.magnetRadius)) * dt);
+      item.x += dx / d * step;
+      item.y += dy / d * step;
+    }
+    // Musuh yang mati di luar layar (bomb/ultimate) tetap menjatuhkan item di dalam layar.
+    item.x = Math.max(item.r, Math.min(canvas.width - item.r, item.x));
+    item.y = Math.max(item.r, Math.min(canvas.height - item.r, item.y));
+    if (Math.hypot(player.x - item.x, player.y - item.y) < CONFIG.collectDist) {
       collectPowerup(item);
       item.collected = true;
     }
   }
-  powerups = powerups.filter((item) => !item.collected && item.y < canvas.height + 30);
+  powerups = powerups.filter((item) => !item.collected);
   updateParticles(dt);
   updateFeedback(dt);
   if (gameOver) finishGame();
