@@ -3,6 +3,54 @@
 /* ============================================================
    7. UPDATE POSISI DAN TABRAKAN
    ============================================================ */
+
+function updateChargerEnemy(enemy, dt) {
+  if (enemy.chargeState === "approach") {
+    enemy.x += enemy.vx * dt;
+    enemy.y = enemy.baseY + Math.sin(enemy.t * 1.5) * 24;
+    enemy.chargeTimer -= dt;
+    if (enemy.chargeTimer <= 0 && enemy.x < canvas.width * 0.91) {
+      enemy.chargeState = "aim";
+      enemy.warning = 0.72;
+      enemy.lockedY = player.y;
+      enemy.vx = 0;
+      addFloatingText(enemy.x, enemy.y - enemy.r - 8, "DASH INCOMING!", "#fb923c");
+      sfx(170, 0.12, "sawtooth", 0.035);
+    }
+  } else if (enemy.chargeState === "aim") {
+    enemy.warning -= dt;
+    if (enemy.warning <= 0) {
+      const dx = player.x - enemy.x;
+      const dy = enemy.lockedY - enemy.y;
+      const angle = Math.atan2(dy, dx);
+      enemy.vx = -Math.max(360, Math.abs(Math.cos(angle) * 560));
+      enemy.vy = Math.max(-250, Math.min(250, Math.sin(angle) * 430));
+      enemy.chargeState = "dash";
+      enemy.dashTimer = 0.54;
+      makeParticles(enemy.x, enemy.y, "#fb923c", 12, 170);
+      sfx(110, 0.18, "sawtooth", 0.055);
+    }
+  } else if (enemy.chargeState === "dash") {
+    enemy.x += enemy.vx * dt;
+    enemy.y += enemy.vy * dt;
+    enemy.dashTimer -= dt;
+    if (enemy.dashTimer <= 0) {
+      enemy.chargeState = "cooldown";
+      enemy.vx = -82;
+      enemy.vy = 0;
+      enemy.chargeTimer = 0.65;
+    }
+  } else {
+    enemy.x += enemy.vx * dt;
+    enemy.y += Math.sin(enemy.t * 2) * 24 * dt;
+    enemy.chargeTimer -= dt;
+    if (enemy.chargeTimer <= 0) {
+      enemy.chargeState = "approach";
+      enemy.chargeTimer = 2.4;
+    }
+  }
+}
+
 function update(dt) {
   if (paused) return;
   if (pendingMoveTap && performance.now() - pendingMoveTap.time > MOVE_DOUBLE_TAP_MS) {
@@ -98,21 +146,51 @@ function update(dt) {
 
   for (const enemy of enemies) {
     enemy.t += dt * 2.4;
-    enemy.x += enemy.vx * dt;
-    enemy.y += Math.sin(enemy.t) * (enemy.type === "sniper" ? 18 : 34) * dt;
-    if (enemy.type !== "sniper") enemy.y += Math.sign(player.y - enemy.y) * 13 * dt;
     if (enemy.flashTimer > 0) enemy.flashTimer -= dt;
+    if (enemy.shieldTextCooldown > 0) enemy.shieldTextCooldown -= dt;
+
+    if (enemy.type === "charger") {
+      updateChargerEnemy(enemy, dt);
+    } else {
+      enemy.x += enemy.vx * dt;
+      const follow = Math.max(-24, Math.min(24, (player.y - enemy.baseY) * 0.055));
+      if (enemy.type === "weaver") enemy.y = enemy.baseY + Math.sin(enemy.t * 3.1) * 112;
+      else if (enemy.type === "spreader") enemy.y = enemy.baseY + Math.sin(enemy.t * 1.8) * 76;
+      else if (enemy.type === "sniper") enemy.y = enemy.baseY + Math.sin(enemy.t * 0.75) * 16;
+      else if (enemy.type === "orb") enemy.y = enemy.baseY + Math.sin(enemy.t * 1.25) * 82;
+      else if (enemy.type === "shielder") enemy.y = enemy.baseY + Math.sin(enemy.t * 1.2) * 36 + follow;
+      else enemy.y = enemy.baseY + Math.sin(enemy.t * 1.55) * 34 + follow;
+    }
+
+    enemy.y = Math.max(enemy.r + 8, Math.min(canvas.height - enemy.r - 8, enemy.y));
+
+    if (enemy.type === "shielder") {
+      const wasOpen = enemy.shieldOpen;
+      enemy.shieldClock = (enemy.shieldClock + dt) % 3.2;
+      enemy.shieldOpen = enemy.shieldClock >= 2.25;
+      if (!wasOpen && enemy.shieldOpen) {
+        addFloatingText(enemy.x, enemy.y - enemy.r - 10, "SHIELD OPEN!", "#5eead4");
+        sfx(620, 0.12, "triangle", 0.035);
+      }
+    }
+
     enemy.shootTimer -= dt * 1000;
     if (enemy.type === "sniper" && enemy.warning > 0) {
       enemy.warning -= dt;
       if (enemy.warning <= 0) {
         enemyShoot(enemy);
-        enemy.shootTimer = 1600 + Math.random() * 500;
+        enemy.shootTimer = 1750 + Math.random() * 450;
       }
-    } else if (enemy.shootTimer <= 0 && enemy.x > 20 && enemy.x < canvas.width - 20) {
-      if (enemy.type === "sniper") enemy.warning = 0.8;
-      else enemyShoot(enemy);
-      enemy.shootTimer = Math.max(800, 1950 - rank() * 120) + Math.random() * 650;
+    } else if (enemy.type !== "charger" && enemy.shootTimer <= 0 &&
+        enemy.x > 20 && enemy.x < canvas.width - 20) {
+      if (enemy.type === "sniper") {
+        enemy.warning = 0.85;
+        enemy.lockedY = player.y;
+        addFloatingText(enemy.x, enemy.y - enemy.r - 8, "LOCK ON", "#fbbf24");
+      } else {
+        enemyShoot(enemy);
+      }
+      enemy.shootTimer = Math.max(850, 2050 - rank() * 115) + Math.random() * 600;
     }
   }
   updateBoss(dt);
@@ -121,9 +199,21 @@ function update(dt) {
     for (const enemy of enemies) {
       if (enemy.hp <= 0) continue;
       if (Math.hypot(bullet.x - enemy.x, bullet.y - enemy.y) < bullet.r + enemy.r) {
-        enemy.hp -= bullet.damage;
+        let damage = bullet.damage;
+        if (enemy.type === "shielder" && !enemy.shieldOpen) {
+          damage *= 0.18;
+          if (enemy.shieldTextCooldown <= 0) {
+            addFloatingText(enemy.x, enemy.y - enemy.r, "BLOCKED", "#c4b5fd");
+            enemy.shieldTextCooldown = 0.55;
+          }
+        } else if (enemy.type === "shielder" && enemy.shieldOpen) {
+          damage *= 1.35;
+        }
+        enemy.hp -= damage;
         enemy.flashTimer = 0.12;
-        if (enemy.hp > 0) addFloatingText(enemy.x, enemy.y - enemy.r, "-" + bullet.damage, "#ffffff");
+        if (enemy.hp > 0 && !(enemy.type === "shielder" && !enemy.shieldOpen)) {
+          addFloatingText(enemy.x, enemy.y - enemy.r, "-" + (damage % 1 ? damage.toFixed(1) : damage), "#ffffff");
+        }
         makeParticles(bullet.x, bullet.y, bullet.color, 3, 120);
         bullet.x = -9999;
       }
@@ -150,6 +240,20 @@ function update(dt) {
       bestCombo = Math.max(bestCombo, combo);
       comboTimer = 3;
       score += 100 * combo;
+      resolveWaveEnemy(enemy, true);
+      if (combo >= 5 && comboRewardTier < 1) {
+        comboRewardTier = 1;
+        effectTimers.rapid = Math.max(effectTimers.rapid, 5);
+        addFloatingText(player.x, player.y - 48, "5 KILL STREAK · RAPID SURGE", "#5eead4");
+        sfx(820, 0.2, "triangle", 0.07);
+      }
+      if (combo >= 10 && comboRewardTier < 2) {
+        comboRewardTier = 2;
+        bombs = Math.min(5, bombs + 1);
+        score += 500;
+        addFloatingText(player.x, player.y - 66, "10 KILL STREAK · +BOMB", "#fbbf24");
+        sfx(980, 0.24, "triangle", 0.08);
+      }
       shake = Math.max(shake, 5);
       makeExplosion(enemy.x, enemy.y, enemy.color || "#c4b5fd", enemy.r > 32 ? 1.4 : 0.8);
       addFloatingText(enemy.x, enemy.y - enemy.r, "+" + (100 * combo), "#fbbf24");
@@ -157,13 +261,16 @@ function update(dt) {
       sfx(520, 0.08, "triangle", 0.035);
     }
   }
+  for (const enemy of enemies) {
+    if (enemy.x <= -90 && enemy.hp > 0) resolveWaveEnemy(enemy, false);
+  }
   enemies = enemies.filter((enemy) =>
-    enemy.hp > 0 && enemy.x > -90 && enemy.x < canvas.width + 90
+    enemy.hp > 0 && enemy.x > -90 && enemy.x < canvas.width + 520
   );
 
   if (comboTimer > 0) {
     comboTimer -= dt;
-    if (comboTimer <= 0) combo = 0;
+    if (comboTimer <= 0) { combo = 0; comboRewardTier = 0; }
   }
 
   for (const bullet of enemyBullets) {

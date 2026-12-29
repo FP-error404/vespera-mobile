@@ -19,6 +19,7 @@ function updateHud() {
   document.getElementById("bombs").textContent = "●".repeat(Math.max(0, bombs));
   document.getElementById("score").textContent = score.toLocaleString("id-ID");
   document.getElementById("rank").textContent = "RANK " + rank() + " · " + formatTime(elapsed);
+  document.getElementById("wave").textContent = activeWaveLabel;
   const activeEffects = [effectTimers.rapid > 0 ? "RAPID" : "", effectTimers.spread > 0 ? "SPREAD" : ""].filter(Boolean).join(" · ");
   document.getElementById("combo").textContent = (combo > 1 ? "COMBO " + combo : "") + (activeEffects ? "  " + activeEffects : "");
   document.getElementById("bestScore").textContent = highScore.toLocaleString("id-ID");

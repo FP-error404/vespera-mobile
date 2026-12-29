@@ -1,6 +1,6 @@
-# Vespera — Modular Mobile Edition (based on V5)
+# Vespera — Modular Mobile Edition
 
-Project HTML5 yang sudah dipisah menjadi file HTML, CSS, dan JavaScript berdasarkan fitur.
+Project HTML5 landscape yang dipisahkan menjadi HTML, CSS, dan JavaScript berdasarkan fitur. Tidak membutuhkan npm, bundler, framework, atau proses build; cocok untuk GitHub Pages.
 
 ## Struktur folder
 
@@ -27,25 +27,32 @@ vespera-mobile/
     └── vespera.png
 ```
 
-## Isi setiap file JavaScript
+## Pembagian kode
 
 - `01-config-assets.js`: konfigurasi, data karakter, dan pemuatan gambar.
 - `02-state-audio.js`: state permainan, audio, reset, dan rank.
 - `03-controls.js`: keyboard, touch, drag, dan tombol virtual.
 - `04-combat.js`: menembak, bom, power-up, ledakan, dan partikel.
-- `05-enemies-boss.js`: spawn musuh, pola serangan, dan boss.
-- `06-update-collisions.js`: update posisi, tabrakan, damage, dan timer efek.
-- `07-rendering.js`: parallax, sprite, musuh, peluru, dan efek visual.
+- `05-enemies-boss.js`: spawn musuh, formasi wave, pola serangan, dan boss.
+- `06-update-collisions.js`: AI gerakan, fisika, tabrakan, damage, dan timer efek.
+- `07-rendering.js`: parallax, karakter, tipe musuh, peluru, dan efek visual.
 - `08-main-hud.js`: HUD dan game loop.
 
-Script sengaja dimuat sebagai JavaScript biasa dan memakai urutan bernomor. Tidak perlu npm, bundler, framework, atau proses build.
+## Gameplay update
+
+- Musuh tetap masuk dari sisi kanan.
+- Tujuh tipe musuh memiliki peran/gerakan berbeda: drifter, spreader, sniper, shielder, orb, charger, dan weaver.
+- Charger mengunci posisi player, memberi tanda bahaya, lalu melakukan dash.
+- Sniper memberi tanda lock-on sebelum menembak.
+- Shielder mengurangi damage saat perisai tertutup dan menjadi rentan saat perisai terbuka.
+- Formasi wave berubah-ubah: Vanguard, Staircase, Armored Escort, dan Cross Fire.
+- Wave yang dibersihkan tanpa ada musuh lolos memberi bonus skor dan bom.
+- Combo 5 kill memberi Rapid Surge; combo 10 kill memberi bonus bom dan skor.
 
 ## Update GitHub Pages
 
-Upload/ganti seluruh struktur folder ini di root repository. Pastikan `index.html` berada langsung di root dan folder `css`, `js`, serta `asset` tidak diubah namanya. Jangan hanya mengunggah `index.html`, karena file itu sekarang memanggil resource eksternal.
-
-Setelah upload, lakukan commit/push ke branch yang dipakai GitHub Pages.
+Salin seluruh isi paket ke root repository, pertahankan nama dan posisi folder `css`, `js`, dan `asset`. Jangan hanya mengganti `index.html`; file HTML memanggil JavaScript dan CSS eksternal.
 
 ## Catatan
 
-Folder `asset/` disertakan agar paket bisa langsung dijalankan. Gambar di folder tersebut disalin tanpa perubahan dari paket game sebelumnya. Gameplay berasal dari Vespera Mobile V5; refactor ini memisahkan kode, bukan mendesain ulang mekanik permainan.
+Asset gambar dipertahankan dari project yang dikirim. File JavaScript dimuat berurutan sebagai script biasa agar bisa dijalankan langsung oleh browser.
