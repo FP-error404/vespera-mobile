@@ -43,7 +43,7 @@ function useBomb() {
     addFloatingText(enemy.x, enemy.y - enemy.r, "-5", "#5eead4");
   }
   if (boss) {
-    boss.q = [];
+    boss.q = [], boss.hz = [];
     boss.hp -= 18;
     boss.flashTimer = 0.16;
     addFloatingText(boss.x, boss.y - 75, "-18", "#5eead4");

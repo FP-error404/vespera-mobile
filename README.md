@@ -32,3 +32,6 @@ Tidak perlu build atau install package tambahan; game tetap memakai Canvas dan J
 
 ## Catatan aset
 Gambar sumber berisi satu pose untuk tiap musuh, bukan animasi sprite sheet multi-frame. File PNG sudah dipisahkan dan background abu-abu dihapus. Di game, sprite diberi gerakan melayang/tilt ringan. Animasi berjalan/serangan frame-by-frame membutuhkan beberapa pose tambahan per musuh.
+
+## Bos elemen
+Volt Wyrm, Leviathan, Rootwarden muncul sebagai bos ke-5, 6, 7. Tes cepat: `index.html?boss=4` (5, 6). Sprite: `python3 tools/draw-elemental-bosses.py`. Animasi didefinisikan di `js/13-elemental-bosses.js`.

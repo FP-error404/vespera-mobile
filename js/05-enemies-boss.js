@@ -212,14 +212,17 @@ function enemyShoot(enemy) {
     enemy.type === "sniper" ? "lance" : "orb");
 }
 
-const BOSSES = [["ARTILLERY", "#fb923c"], ["WEAVER", "#22d3ee"], ["CHARGER", "#ef4444"], ["SINGULARITY", "#a855f7"]];
+const BOSSES = [["ARTILLERY", "#fb923c", "artillery"], ["WEAVER", "#22d3ee", "weaver"], ["CHARGER", "#ef4444", "charger"], ["SINGULARITY", "#a855f7", "singularity"],
+  ["VOLT WYRM", "#67e8f9", "volt"], ["LEVIATHAN", "#2dd4bf", "leviathan"], ["ROOTWARDEN", "#84cc16", "rootwarden"]];
 
 function spawnBoss() {
   enemyBullets = [];
   const n = bossCount++;
-  const [name, color] = BOSSES[n % 4];
+  // ?boss=4..6 untuk mencoba bos baru langsung
+  const kind = (+new URLSearchParams(location.search).get("boss") || n) % BOSSES.length;
+  const [name, color, id] = BOSSES[kind];
   const hp = 150 + n * 40;
-  boss = { x: canvas.width + 100, y: canvas.height * 0.5, hp, maxHp: hp, kind: n % 4, level: n, name, color,
+  boss = { x: canvas.width + 100, y: canvas.height * 0.5, hp, maxHp: hp, kind, id, hz: [], level: n, name, color,
     phase: 1, t: 0, flashTimer: 0, entered: false, q: [], cd: 1, rest: 0, dir: 1, state: null, timer: 0 };
   impact(0, 4.5, 240);
   addFloatingText(canvas.width * 0.5, canvas.height * 0.22, "WARNING · THE " + name, color);
@@ -317,7 +320,7 @@ function updateBoss(dt) {
   if (nextPhase > boss.phase && boss.hp > 0) {
     boss.phase = nextPhase;
     enemyBullets = [];
-    boss.q = [];
+    boss.q = [], boss.hz = [];
     boss.state = "back";
     boss.rest = 1.4;
     impact(35, 4.5, 240);
@@ -337,13 +340,14 @@ function updateBoss(dt) {
       if (h.at > 0) continue;
       h.done = true;
       onBossStrike(h);
-      if (h.r) {
+      if (h.spawn) h.spawn();
+      else if (h.r) {
         explosions.push({ x: h.x, y: h.y, r: 4, maxR: h.r, life: 0.25, maxLife: 0.25, color: boss.color });
         sfx(90, 0.18, "sawtooth", 0.07);
         if (Math.hypot(h.x - player.x, h.y - player.y) < h.r + CONFIG.playerHitbox) hitPlayer(DAMAGE.bossZone);
       } else {
         fireEnemyBullet(h.x, h.y, Math.cos(h.angle), Math.sin(h.angle),
-          CONFIG.enemyBulletSpeed * (0.9 + p * 0.1 + hard * 0.2), boss.color, boss.kind === 1 ? "lance" : "orb");
+          CONFIG.enemyBulletSpeed * (0.9 + p * 0.1 + hard * 0.2), boss.color, boss.kind === 1 || boss.kind === 5 ? "lance" : "orb");
       }
     }
     boss.q = boss.q.filter((h) => !h.done);
@@ -358,7 +362,7 @@ function updateBoss(dt) {
         if (boss.phase === 3) for (const o of [-0.5, 0, 0.5]) bossShot(boss.x, boss.y, aimAt(boss.x, boss.y) + o, 0.7);
       } else if (boss.state === "recover" && boss.timer <= 0) boss.state = "back";
       else if (boss.state === "back" && moveBoss(homeX, homeY, 420 * dt)) boss.state = null;
-    } else if (!boss.q.length) {
+    } else if (!boss.q.length && !boss.hz.length) {
       moveBoss(homeX, homeY + Math.sin(boss.t * 1.3) * canvas.height * 0.22, 120 * dt);
       boss.cd -= dt;
       if (boss.cd <= 0) {
@@ -392,7 +396,7 @@ function hitPlayer(damage = DAMAGE.boss) {
   comboRewardTier = 0;
   player.invincible = 1.4 - 0.4 * heat();
   enemyBullets = [];
-  if (boss) boss.q = [];
+  if (boss) boss.q = [], boss.hz = [];
   impact(55, 6, 260);
   slowMoTimer = 0.3;
   makeExplosion(player.x, player.y, "#ff5da2", 1.2);

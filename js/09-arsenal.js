@@ -80,7 +80,7 @@ function releaseUltimate() {
   enemyBullets = [];
   for (const e of enemies) { e.hp -= 30; e.flashTimer = 0.2; damageText(e.x, e.y - e.r, 30, true); }
   if (boss) {
-    boss.q = [];
+    boss.q = [], boss.hz = [];
     const d = Math.round(Math.min(boss.hp - 1, boss.maxHp * 0.2));
     boss.hp -= d; boss.flashTimer = 0.25; damageText(boss.x, boss.y - 66, d, true);
   }

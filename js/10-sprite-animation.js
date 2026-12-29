@@ -56,7 +56,7 @@ function enemyAnim(e) {
   return e.vx ? "move" : "idle";
 }
 function drawEnemySheet(e) { const a = enemyAnim(e); return drawFrame(e.type, a, playAnim(e, a), 0, 0, e.r * 3); }
-const bossId = (b) => "boss_" + b.name.toLowerCase();
+const bossId = (b) => "boss_" + b.id;
 function bossAnim(b) {
   if (!b.entered) return "intro";
   if (b.phaseUntil > animClock) return "phase";
@@ -71,12 +71,15 @@ function onBossStrike(h) {
   boss.atk = animClock + 0.6;
   if (h.r) spawnFx(["meteor_impact", "lightning_strike", "fire_explosion", "large_explosion"][boss.kind], h.x, h.y, h.r * 2.4);
 }
-const TITLES = ["THE METEOR DESTROYER", "THE STORM EMPRESS", "THE INFERNAL DRAGON", "THE COSMIC DEVOURER"];
+const TITLES = ["THE METEOR DESTROYER", "THE STORM EMPRESS", "THE INFERNAL DRAGON", "THE COSMIC DEVOURER", "THE TEMPEST COIL", "THE ABYSSAL TIDE", "THE WORLDROOT SENTINEL"];
 const DEATH_PATTERN = [
   (i) => [Math.sin(i * 7) * 70, Math.cos(i * 5) * 50],
   (i) => [(i % 2 ? 1 : -1) * i * 16, (i % 4 < 2 ? 1 : -1) * i * 16],
   (i) => [Math.sin(i * 2) * 24, 70 - i * 22],
-  (i) => [Math.cos(i) * (100 - i * 12), Math.sin(i) * (100 - i * 12)]
+  (i) => [Math.cos(i) * (100 - i * 12), Math.sin(i) * (100 - i * 12)],
+  (i) => [(i % 2 ? 40 : -40), i * 20 - 80],
+  (i) => [i * 26 - 90, Math.sin(i) * 45],
+  (i) => [Math.sin(i * 3) * 80, 90 - i * 8]
 ];
 function drawEffects() {
   for (const c of corpses) drawFrame(c.name, "death", animClock - c.at, c.x, c.y, c.height);
