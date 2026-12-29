@@ -321,7 +321,7 @@ function updateBoss(dt) {
     if (boss.x <= homeX) boss.entered = true;
   }
   const ratio = boss.hp / boss.maxHp;
-  const nextPhase = ratio <= 0.33 ? 3 : ratio <= 0.66 ? 2 : 1;
+  const nextPhase = boss.ownPhases ? boss.phase : ratio <= 0.33 ? 3 : ratio <= 0.66 ? 2 : 1;
   if (nextPhase > boss.phase && boss.hp > 0) {
     boss.phase = nextPhase;
     enemyBullets = [];
@@ -372,7 +372,7 @@ function updateBoss(dt) {
       boss.cd -= dt;
       if (boss.cd <= 0) {
         bossAttack();
-        boss.cd = [1.5, 1.15, 0.9][p] * (1 - 0.25 * hard);
+        boss.cd = (boss.cdTable || [1.5, 1.15, 0.9])[p] * (1 - 0.25 * hard);
       }
     }
   }
