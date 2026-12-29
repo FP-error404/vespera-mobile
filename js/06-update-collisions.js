@@ -45,7 +45,7 @@ function updateChargerEnemy(enemy, dt) {
     enemy.chargeTimer -= dt;
     if (enemy.chargeTimer <= 0) {
       enemy.chargeState = "approach";
-      enemy.chargeTimer = 2.4;
+      enemy.chargeTimer = enemy.elite ? 0.8 : 2.4 - 1.2 * heat();
     }
   }
 }
@@ -80,7 +80,6 @@ function update(dt) {
   }
   if (elapsed >= nextBossAt && !boss) {
     spawnBoss();
-    nextBossAt += 60;
   }
   waveTimer -= dt;
   const waveWaiting = waveTimer <= 0;
@@ -88,7 +87,7 @@ function update(dt) {
     // Wave baru hanya dimulai setelah layar cukup longgar.
     if (!boss && enemies.length <= 2 && waveRecords.size === 0) {
       spawnWave();
-      waveTimer = 28 + Math.random() * 8;
+      waveTimer = 28 - 10 * heat() + Math.random() * 6;
     } else {
       // Tahan spawn reguler dan cek lagi sebentar lagi agar wave tidak tertunda selamanya.
       waveTimer = 1;
@@ -139,10 +138,10 @@ function update(dt) {
   if (spawnTimer <= 0) {
     // Musuh reguler tidak menumpuk di atas satu wave atau boss.
     if (!boss && !waveWaiting && waveRecords.size === 0 &&
-        enemies.length < CONFIG.maxActiveEnemies - 1) {
+        enemies.length < 3 + tier()) {
       spawnEnemy();
     }
-    spawnTimer = Math.max(1650, CONFIG.enemySpawnMs - rank() * 55) + Math.random() * 300;
+    spawnTimer = CONFIG.enemySpawnMs * (1 - 0.4 * heat()) + Math.random() * 300;
   }
 
   for (const bullet of bullets) {
@@ -185,11 +184,14 @@ function update(dt) {
     }
 
     enemy.shootTimer -= dt * 1000;
+    // Elite menembak susulan di lintasan yang sama.
+    if (enemy.echo > 0 && (enemy.echo -= dt) <= 0) enemyShoot(enemy);
     if (TELEGRAPH[enemy.type] && enemy.warning > 0) {
       enemy.warning -= dt;
       if (enemy.warning <= 0) {
         enemyShoot(enemy);
-        enemy.shootTimer = (enemy.type === "sniper" ? 2600 : 2100) + Math.random() * 550;
+        enemy.shootTimer = ((enemy.type === "sniper" ? 2600 : 2100) + Math.random() * 550) * (1 - 0.35 * heat());
+        if (enemy.elite) enemy.echo = 0.3;
       }
     } else if (enemy.type !== "charger" && enemy.shootTimer <= 0 &&
         enemy.x > 20 && enemy.x < canvas.width - 20) {
@@ -197,6 +199,10 @@ function update(dt) {
         enemy.warning = TELEGRAPH[enemy.type];
         enemy.lockedX = player.x;
         enemy.lockedY = player.y;
+        // Koordinasi: sniper mengunci, charger ikut bersiap.
+        if (enemy.type === "sniper" && tier() >= 1) {
+          for (const e of enemies) if (e.type === "charger" && e.chargeState === "approach") e.chargeTimer = Math.min(e.chargeTimer, 0.35);
+        }
         if (enemy.type === "sniper") addFloatingText(enemy.x, enemy.y - enemy.r - 8, "LOCK ON", "#fbbf24");
         if (enemy.type === "bomber") sfx(95, 0.3, "sine", 0.06);
       } else {
@@ -252,6 +258,10 @@ function update(dt) {
       bestCombo = Math.max(bestCombo, combo);
       comboTimer = 3;
       score += 100 * combo;
+      if (enemy.elite) {
+        score += 600;
+        powerups.push({ x: enemy.x, y: enemy.y, vy: 48, type: Math.random() < 0.5 ? "bomb" : "rapid", r: 15, phase: 0 });
+      }
       resolveWaveEnemy(enemy, true);
       if (combo >= 5 && comboRewardTier < 1) {
         comboRewardTier = 1;

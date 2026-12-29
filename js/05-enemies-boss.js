@@ -4,18 +4,18 @@
    6. MUSUH, FORMASI WAVE, DAN BOSS
    Semua musuh masuk dari kanan. Setiap tipe punya perilaku berbeda.
    ============================================================ */
+// 0 = awal, 1 = menit ke-2, 2 = menit 2-4, 3 = endgame.
+function tier() { return elapsed < 60 ? 0 : elapsed < 120 ? 1 : elapsed < 240 ? 2 : 3; }
+// Skala halus 0..1 dari waktu, boss yang dikalahkan, dan wave.
+function heat() { return Math.min(1, elapsed / 300 + Math.max(0, bossCount - (boss ? 1 : 0)) * 0.08 + waveNumber * 0.01); }
+
 function spawnEnemy(options = {}) {
   let type = options.type;
   if (!type) {
-    const roll = Math.random();
-    if (rank() >= 3 && roll < 0.09) type = "orb";
-    else if (rank() >= 2 && roll < 0.22) type = "shielder";
-    else if (roll < 0.40) type = "drifter";
-    else if (roll < 0.60) type = "spreader";
-    else if (roll < 0.75) type = "sniper";
-    else if (roll < 0.80) type = "charger";
-    else if (roll < 0.90) type = "weaver";
-    else type = "bomber";
+    const pool = ["drifter", "drifter", "spreader", "spreader"];
+    if (tier() >= 1) pool.push("sniper", "charger", "weaver", "bomber");
+    if (tier() >= 2) pool.push("shielder", "orb", "sniper", "charger");
+    type = pool[Math.floor(Math.random() * pool.length)];
   }
 
   const stats = {
@@ -31,13 +31,16 @@ function spawnEnemy(options = {}) {
 
   const y = Math.max(55, Math.min(canvas.height - 95,
     options.y ?? (55 + Math.random() * (canvas.height - 150))));
-  const hp = stats.hp;
+  // Elite: maksimal satu di layar.
+  const elite = tier() >= 2 && !enemies.some((e) => e.elite) && Math.random() < (tier() === 3 ? 0.3 : 0.15);
+  const hp = elite ? Math.round(stats.hp * 1.8) : stats.hp;
   enemies.push({
     type,
     x: canvas.width + 52 + (options.xOffset || 0),
     y,
     baseY: y,
-    vx: -stats.speed,
+    vx: -stats.speed * (1 + 0.25 * heat()),
+    elite, echo: 0,
     vy: 0,
     hp, maxHp: hp, r: stats.r, color: stats.color,
     t: Math.random() * Math.PI * 2,
@@ -99,6 +102,9 @@ function spawnWave() {
       ]
     }
   ];
+  if (tier() >= 2) patterns.push(
+    { name: "PERISAI PEMBURU", members: [["shielder", center, 0], ["sniper", center, 110], ["spreader", center - 130, 130], ["charger", center + 130, 220]] },
+    { name: "PALU DAN LANDASAN", members: [["bomber", canvas.height * 0.25, 0], ["weaver", center, 60], ["sniper", canvas.height * 0.8, 120], ["charger", center, 240]] });
   const pattern = patterns[(waveNumber - 1) % patterns.length];
   waveRecords.set(waveNumber, {
     total: pattern.members.length,
@@ -157,7 +163,7 @@ function fireEnemyBullet(x, y, vx, vy, speedScale = 1, color = "#ff5da2", shape 
   });
 }
 
-const TELEGRAPH = { sniper: 0.95, weaver: 0.82, bomber: 0.72 };
+const TELEGRAPH = { sniper: 0.95, weaver: 0.82, bomber: 0.72, drifter: 0.5, spreader: 0.65, shielder: 0.6, orb: 0.7 };
 
 function enemyShoot(enemy) {
   const aimed = TELEGRAPH[enemy.type];
@@ -165,7 +171,7 @@ function enemyShoot(enemy) {
   const dy = (aimed ? enemy.lockedY : player.y) - enemy.y - (enemy.type === "shielder" ? 0 : 8);
   const distance = Math.max(1, Math.hypot(dx, dy));
   const baseAngle = Math.atan2(dy, dx);
-  const speed = CONFIG.enemyBulletSpeed + Math.min(24, rank() * 5);
+  const speed = CONFIG.enemyBulletSpeed + Math.min(24, rank() * 5) + 35 * heat();
 
   if (enemy.type === "charger") return;
   if (enemy.type === "spreader") {
@@ -206,71 +212,170 @@ function enemyShoot(enemy) {
     enemy.type === "sniper" ? "lance" : "orb");
 }
 
+const BOSSES = [["ARTILLERY", "#fb923c"], ["WEAVER", "#22d3ee"], ["CHARGER", "#ef4444"], ["SINGULARITY", "#a855f7"]];
+
 function spawnBoss() {
   enemyBullets = [];
-  boss = { x: canvas.width + 100, y: canvas.height * 0.5, hp: 150, maxHp: 150,
-    phase: 1, t: 0, shootTimer: 1.1, flashTimer: 0, entered: false, rushTimer: 0 };
+  const n = bossCount++;
+  const [name, color] = BOSSES[n % 4];
+  const hp = 150 + n * 40;
+  boss = { x: canvas.width + 100, y: canvas.height * 0.5, hp, maxHp: hp, kind: n % 4, level: n, name, color,
+    phase: 1, t: 0, flashTimer: 0, entered: false, q: [], cd: 1, rest: 0, dir: 1, state: null, timer: 0 };
   impact(0, 4.5, 240);
-  addFloatingText(canvas.width * 0.5, canvas.height * 0.22, "WARNING · BOSS", "#ff5da2");
+  addFloatingText(canvas.width * 0.5, canvas.height * 0.22, "WARNING · THE " + name, color);
   document.getElementById("bossHud").classList.add("show");
+  document.getElementById("bossHealthFill").style.background = color;
   sfx(120, 0.65, "sawtooth", 0.1);
 }
 
+// Semua serangan boss masuk antrean: tanda bahaya dulu, baru kena.
+function bossShot(x, y, angle, at, len = 900) { boss.q.push({ x, y, angle, at, len }); }
+function bossZone(x, y, at) {
+  boss.q.push({ x: Math.max(70, Math.min(canvas.width - 70, x)), y, at, total: at, r: 72 });
+}
+function aimAt(x, y) { return Math.atan2(player.y - y, player.x - x); }
+function lockDash(time) {
+  boss.tx = Math.max(120, Math.min(canvas.width - 80, player.x));
+  boss.ty = player.y;
+  boss.state = "warn";
+  boss.timer = time;
+  sfx(170 + time * 100, 0.2, "sawtooth", 0.06);
+}
+
+function bossAttack() {
+  const p = boss.phase, x = boss.x - 36, y = boss.y, base = aimAt(x, y);
+  boss.dir *= -1;
+  if (boss.kind === 0) {
+    if (p < 3) {
+      for (let k = 0; k < p + 2; k++) bossZone(player.x + [0, -160, 160, 0][k], k === 3 ? canvas.height - player.y : player.y, 1 + k * 0.45);
+      if (p === 2) for (const o of [-0.3, 0.3]) bossShot(x, y, base + o, 2);
+    } else {
+      // Karpet ledakan: satu baris aman, lalu pindah ke baris sebelahnya.
+      const safe = Math.floor(Math.random() * 3);
+      const next = safe === 1 ? (boss.dir > 0 ? 0 : 2) : 1;
+      [safe, next].forEach((gap, wave) => {
+        for (let row = 0; row < 3; row++) {
+          if (row !== gap) for (const zx of [140, 320, 500]) bossZone(zx, 90 + row * 180, 1.2 + wave);
+        }
+      });
+    }
+  } else if (boss.kind === 1) {
+    const cross = (at) => {
+      for (const sy of [45, canvas.height - 45]) {
+        const a = aimAt(boss.x, sy);
+        bossShot(boss.x, sy, a, at);
+        bossShot(boss.x, sy, a, at + 0.35);
+      }
+    };
+    if (p === 1) cross(0.9);
+    else {
+      const gap = 2 + Math.floor(Math.random() * 4);
+      for (let k = 0; k < (p === 2 ? 5 : 8); k++) {
+        if (p === 2) bossShot(x, y, base + (k % 2 ? 0.22 : -0.22), 0.8 + k * 0.22);
+        else if (k !== gap) bossShot(x, y, base + boss.dir * (k - 3.5) * 0.17, 0.8 + k * 0.16);
+      }
+      cross(p === 2 ? 2 : 2.4);
+    }
+  } else if (boss.kind === 2) {
+    boss.feint = p > 1;
+    lockDash(0.95);
+  } else if (p === 1) {
+    const gap = Math.floor(Math.random() * 10);
+    for (let wave = 0; wave < 2; wave++) {
+      for (let k = 0; k < 10; k++) {
+        if ((k - gap - wave * boss.dir + 20) % 10 > 1) bossShot(boss.x, y, k * Math.PI / 5, 0.9 + wave * 0.9, 130);
+      }
+    }
+  } else {
+    for (let k = 0; k < 14; k++) bossShot(boss.x, y, base + boss.dir * k * 0.45, 0.8 + k * 0.14, 130);
+    if (p === 3) bossZone(player.x, player.y, 1.8);
+  }
+  // Boss rotasi kedua meminjam ledakan Artillery di fase akhir.
+  if (boss.level >= 4 && p === 3 && boss.kind !== 0) bossZone(player.x, player.y, 1.6);
+}
+
+// Gerak lurus menuju titik; true kalau sudah sampai.
+function moveBoss(x, y, step) {
+  const dx = x - boss.x, dy = y - boss.y, d = Math.hypot(dx, dy);
+  if (d <= step) { boss.x = x; boss.y = y; return true; }
+  boss.x += dx / d * step;
+  boss.y += dy / d * step;
+  return false;
+}
+
 function updateBoss(dt) {
-  if (!boss) return;
-  if (gameOver) return;
+  if (!boss || gameOver) return;
   boss.t += dt;
   if (boss.flashTimer > 0) boss.flashTimer -= dt;
+  const homeX = canvas.width * 0.78, homeY = canvas.height * 0.5;
   if (!boss.entered) {
     boss.x -= 115 * dt;
-    if (boss.x <= canvas.width * 0.78) boss.entered = true;
-  } else {
-    boss.x = canvas.width * 0.78 + Math.sin(boss.t * 0.85) * 22;
-    boss.y = canvas.height * 0.5 + Math.sin(boss.t * 1.3) * canvas.height * 0.22;
+    if (boss.x <= homeX) boss.entered = true;
   }
   const ratio = boss.hp / boss.maxHp;
   const nextPhase = ratio <= 0.33 ? 3 : ratio <= 0.66 ? 2 : 1;
-  if (nextPhase !== boss.phase) {
+  if (nextPhase > boss.phase && boss.hp > 0) {
     boss.phase = nextPhase;
     enemyBullets = [];
-    boss.aim = null;
-    boss.shootTimer = 1.6;
+    boss.q = [];
+    boss.state = "back";
+    boss.rest = 1.4;
     impact(35, 4.5, 240);
+    makeExplosion(boss.x, boss.y, boss.color, 2.5);
+    addFloatingText(boss.x, boss.y - 90, "FASE " + boss.phase, boss.color);
     sfx(260, 0.35, "square", 0.07);
-    addFloatingText(boss.x, boss.y - 90, "PHASE " + boss.phase, "#ff5da2");
+    sfx(390 + nextPhase * 60, 0.55, "sawtooth", 0.06);
   }
-  if (boss.entered) boss.shootTimer -= dt;
-  const i = boss.phase - 1;
-  if (boss.entered && !boss.aim && boss.shootTimer <= [0.62, 0.78, 0.85][i]) {
-    const base = Math.atan2(player.y - boss.y, player.x - (boss.x - 36));
-    boss.wide = !boss.wide;
-    const gap = boss.wide ? 0.28 : 0.2;
-    boss.aim = [[-0.36, 0, 0.36], [-gap - 0.15, -gap, gap, gap + 0.15], [-0.14, 0.14]][i].map((o) => base + o);
-    sfx(150 + i * 60, 0.2, "triangle", 0.05);
-  }
-  if (boss.aim && boss.shootTimer <= 0) {
-    for (const a of boss.aim) {
-      fireEnemyBullet(boss.x - 36, boss.y, Math.cos(a), Math.sin(a),
-        CONFIG.enemyBulletSpeed * [0.82, 0.75, 1.35][i], ["#ff5da2", "#c084fc", "#fbbf24"][i], i === 2 ? "lance" : "orb");
+  const hard = Math.min(1, boss.level * 0.2 + heat() * 0.4);
+  const p = boss.phase - 1;
+  if (boss.rest > 0) boss.rest -= dt;
+  else if (boss.entered) {
+    const queue = boss.q;
+    for (const h of queue) {
+      if (boss.q !== queue) break; // dibersihkan karena pemain kena
+      h.at -= dt;
+      if (h.at > 0) continue;
+      h.done = true;
+      if (h.r) {
+        explosions.push({ x: h.x, y: h.y, r: 4, maxR: h.r, life: 0.25, maxLife: 0.25, color: boss.color });
+        sfx(90, 0.18, "sawtooth", 0.07);
+        if (Math.hypot(h.x - player.x, h.y - player.y) < h.r + CONFIG.playerHitbox) hitPlayer();
+      } else {
+        fireEnemyBullet(h.x, h.y, Math.cos(h.angle), Math.sin(h.angle),
+          CONFIG.enemyBulletSpeed * (0.9 + p * 0.1 + hard * 0.2), boss.color, boss.kind === 1 ? "lance" : "orb");
+      }
     }
-    if (i === 2) boss.rushTimer = 0.35;
-    boss.aim = null;
-    boss.shootTimer = [2.25, 2.6, 2.15][i];
+    boss.q = boss.q.filter((h) => !h.done);
+    if (boss.state) {
+      boss.timer -= dt;
+      if (boss.state === "warn" && boss.timer <= 0) {
+        if (boss.feint) { boss.feint = false; lockDash(0.7); }
+        else boss.state = "dash";
+      } else if (boss.state === "dash" && moveBoss(boss.tx, boss.ty, (650 + 200 * hard) * dt)) {
+        boss.state = "recover";
+        boss.timer = 1.3 - 0.4 * hard;
+        if (boss.phase === 3) for (const o of [-0.5, 0, 0.5]) bossShot(boss.x, boss.y, aimAt(boss.x, boss.y) + o, 0.7);
+      } else if (boss.state === "recover" && boss.timer <= 0) boss.state = "back";
+      else if (boss.state === "back" && moveBoss(homeX, homeY, 420 * dt)) boss.state = null;
+    } else if (!boss.q.length) {
+      moveBoss(homeX, homeY + Math.sin(boss.t * 1.3) * canvas.height * 0.22, 120 * dt);
+      boss.cd -= dt;
+      if (boss.cd <= 0) {
+        bossAttack();
+        boss.cd = [1.5, 1.15, 0.9][p] * (1 - 0.25 * hard);
+      }
+    }
   }
-  if (boss.rushTimer > 0) {
-    boss.rushTimer -= dt;
-    if (boss.rushTimer <= 0) boss.x -= 48;
-  }
-  if (Math.hypot(boss.x - player.x, boss.y - player.y) < 68 + CONFIG.playerHitbox) hitPlayer();
-  const fill = document.getElementById("bossHealthFill");
-  fill.style.width = Math.max(0, boss.hp / boss.maxHp * 100) + "%";
+  if (boss.state !== "back" && Math.hypot(boss.x - player.x, boss.y - player.y) < 68 + CONFIG.playerHitbox) hitPlayer();
+  document.getElementById("bossHealthFill").style.width = Math.max(0, boss.hp / boss.maxHp * 100) + "%";
   if (boss.hp <= 0) {
-    makeExplosion(boss.x, boss.y, "#ff5da2", 3);
+    makeExplosion(boss.x, boss.y, boss.color, 3);
     impact(50, 8, 320);
-    score += 5000;
-    addFloatingText(boss.x, boss.y - 80, "BOSS DEFEATED +5000", "#fbbf24");
+    score += 5000 + boss.level * 1500;
+    addFloatingText(boss.x, boss.y - 80, "BOSS DEFEATED", "#fbbf24");
     dropPowerup(boss.x, boss.y);
     boss = null;
+    nextBossAt = elapsed + 50;
     document.getElementById("bossHud").classList.remove("show");
     sfx(520, 0.5, "triangle", 0.12);
     updateHud();
@@ -283,8 +388,9 @@ function hitPlayer() {
   combo = 0;
   comboTimer = 0;
   comboRewardTier = 0;
-  player.invincible = 2.8;
+  player.invincible = 2.8 - heat();
   enemyBullets = [];
+  if (boss) boss.q = [];
   impact(55, 6, 260);
   slowMoTimer = 0.3;
   makeExplosion(player.x, player.y, "#ff5da2", 1.2);

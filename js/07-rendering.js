@@ -176,13 +176,42 @@ function drawTelegraphs() {
       ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 14 + Math.sin(performance.now() / 80) * 4, 0, Math.PI * 2); ctx.stroke();
       if (opening) { ctx.font = "bold 11px Arial"; ctx.textAlign = "center"; ctx.fillText("OPENING", e.x, e.y - e.r - 22); }
+    } else if (e.type === "orb" && e.warning > 0) {
+      ctx.strokeStyle = "#f0abfc"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 8 + e.warning * 30, 0, Math.PI * 2); ctx.stroke();
     } else if (e.warning > 0) {
       const angle = Math.atan2(e.lockedY - e.y - (e.type === "charger" ? 0 : 8), e.lockedX - e.x);
       if (e.type === "charger") aimLine(e.x, e.y, angle, 300, "#fb923c", 5);
-      else aimLine(e.x, e.y + 8, angle, 900, e.type === "sniper" ? "#fbbf24" : "#67e8f9", 2);
+      else for (const o of e.type === "spreader" ? [-0.48, 0, 0.48] : [0]) {
+        aimLine(e.x, e.y + (e.type === "shielder" ? 0 : 8), angle + o, e.type === "sniper" || e.type === "weaver" ? 900 : 110, e.color, 2);
+      }
     }
   }
-  if (boss && boss.aim) for (const a of boss.aim) aimLine(boss.x - 36, boss.y, a, 900, "#ff5da2", 2);
+  for (const e of enemies) if (e.elite) {
+    ctx.strokeStyle = ctx.fillStyle = "#fde047"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 5, 0, Math.PI * 2); ctx.stroke();
+    ctx.font = "bold 10px Arial"; ctx.textAlign = "center"; ctx.fillText("ELITE", e.x, e.y + e.r + 18);
+  }
+  if (boss) {
+    for (const h of boss.q) {
+      if (h.r) {
+        ctx.strokeStyle = ctx.fillStyle = boss.color; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2); ctx.stroke();
+        ctx.save(); ctx.globalAlpha = 0.25;
+        ctx.beginPath(); ctx.arc(h.x, h.y, h.r * Math.max(0, 1 - h.at / h.total), 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      } else if (h.at <= 0.8) aimLine(h.x, h.y, h.angle, h.len, boss.color, 2);
+    }
+    if (boss.state === "warn") {
+      ctx.save(); ctx.globalAlpha = boss.feint ? 0.12 : 0.3;
+      ctx.strokeStyle = boss.color; ctx.lineCap = "round";
+      ctx.lineWidth = 2 * (68 + CONFIG.playerHitbox);
+      ctx.beginPath(); ctx.moveTo(boss.x, boss.y); ctx.lineTo(boss.tx, boss.ty); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1; ctx.fillStyle = boss.color; ctx.font = "bold 14px Arial"; ctx.textAlign = "center";
+    ctx.fillText("THE " + boss.name + " · FASE " + boss.phase, canvas.width / 2, 130);
+  }
   ctx.restore();
 }
 
@@ -192,7 +221,7 @@ function drawBoss() {
   ctx.translate(boss.x, boss.y);
   const bossSprite = ENEMY_SPRITES.charger;
   const hasBossSprite = bossSprite && bossSprite.complete && bossSprite.naturalWidth > 0 && !bossSprite.failed;
-  ctx.shadowColor = "#ff5da2"; ctx.shadowBlur = 24;
+  ctx.shadowColor = boss.color; ctx.shadowBlur = 24;
   if (hasBossSprite) {
     const aspect = bossSprite.naturalWidth / bossSprite.naturalHeight;
     const h = 164;
@@ -204,7 +233,7 @@ function drawBoss() {
     ctx.beginPath(); ctx.arc(0, 0, 66, 0, Math.PI * 2); ctx.fill();
   }
   ctx.shadowBlur = 0;
-  ctx.strokeStyle = "#f9a8d4"; ctx.lineWidth = 7;
+  ctx.strokeStyle = boss.color; ctx.lineWidth = 3 + boss.phase * 3;
   ctx.beginPath(); ctx.arc(0, 0, 78 + Math.sin(boss.t * 4) * 4, 0, Math.PI * 2); ctx.stroke();
   if (!hasBossSprite) {
     ctx.fillStyle = "#24143f";

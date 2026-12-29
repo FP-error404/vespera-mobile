@@ -28,6 +28,7 @@ let floatingTexts = [];
 let explosions = [];
 let powerups = [];
 let boss = null;
+let bossCount = 0;
 let nextBossAt = 60;
 let waveTimer = 17;
 let waveNumber = 0;
@@ -131,6 +132,7 @@ function resetGame() {
   explosions = [];
   powerups = [];
   boss = null;
+  bossCount = 0;
   score = 0;
   combo = 0;
   bestCombo = 0;
