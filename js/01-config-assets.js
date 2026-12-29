@@ -5,7 +5,6 @@
    Ubah angka di blok CONFIG ini buat utak-atik rasa game-nya.
    ============================================================ */
 const MAX_LIVES = 5;
-const MOVE_DOUBLE_TAP_MS = 450;
 const CANVAS_DRAG_THRESHOLD = 18;
 const CONFIG = {
   playerSpeed: 330,
@@ -32,7 +31,7 @@ const CONFIG = {
   enemySpawnMs: 2200,
   enemySpeed: 78,
   enemyBulletSpeed: 112,
-  maxEnemyBullets: 30,
+  maxEnemyBullets: 22,
   maxActiveEnemies: 6,
   startLives: MAX_LIVES,
   startBombs: 3

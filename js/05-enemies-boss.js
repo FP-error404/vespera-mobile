@@ -112,7 +112,7 @@ function spawnWave() {
   });
   activeWaveLabel = "WAVE " + waveNumber + " · " + pattern.name;
   addFloatingText(canvas.width / 2, 105, "WAVE " + waveNumber + " · " + pattern.name, "#f9a8d4");
-  shake = Math.max(shake, 3);
+  impact(0, 1.5, 160);
   sfx(330 + (waveNumber % 4) * 70, 0.16, "triangle", 0.045);
   updateHud();
 }
@@ -157,9 +157,12 @@ function fireEnemyBullet(x, y, vx, vy, speedScale = 1, color = "#ff5da2", shape 
   });
 }
 
+const TELEGRAPH = { sniper: 0.95, weaver: 0.82, bomber: 0.72 };
+
 function enemyShoot(enemy) {
-  const dx = player.x - enemy.x;
-  const dy = (enemy.type === "sniper" ? enemy.lockedY : player.y) - enemy.y;
+  const aimed = TELEGRAPH[enemy.type];
+  const dx = (aimed ? enemy.lockedX : player.x) - enemy.x;
+  const dy = (aimed ? enemy.lockedY : player.y) - enemy.y - (enemy.type === "shielder" ? 0 : 8);
   const distance = Math.max(1, Math.hypot(dx, dy));
   const baseAngle = Math.atan2(dy, dx);
   const speed = CONFIG.enemyBulletSpeed + Math.min(24, rank() * 5);
@@ -176,8 +179,8 @@ function enemyShoot(enemy) {
   }
   if (enemy.type === "orb") {
     // Pola radial dipangkas dari 12 ke 8 arah.
-    for (let i = 0; i < 8; i++) {
-      const angle = (Math.PI * 2 * i / 8) + enemy.t * 0.18;
+    for (let i = 0; i < 6; i++) {
+      const angle = (Math.PI * 2 * i / 6) + enemy.t * 0.18;
       fireEnemyBullet(enemy.x, enemy.y, Math.cos(angle), Math.sin(angle),
         speed * 0.62, "#c084fc", "orb");
     }
@@ -192,7 +195,7 @@ function enemyShoot(enemy) {
   }
   if (enemy.type === "bomber") {
     // Bomber penyihir melempar satu proyektil bom berat yang lambat dan mudah dibaca.
-    fireEnemyBullet(enemy.x - 8, enemy.y + 8, dx / distance, dy / distance,
+    fireEnemyBullet(enemy.x, enemy.y + 8, dx / distance, dy / distance,
       speed * 0.62, "#c084fc", "bomb");
     sfx(150, 0.13, "sawtooth", 0.035);
     return;
@@ -207,7 +210,7 @@ function spawnBoss() {
   enemyBullets = [];
   boss = { x: canvas.width + 100, y: canvas.height * 0.5, hp: 150, maxHp: 150,
     phase: 1, t: 0, shootTimer: 1.1, flashTimer: 0, entered: false, rushTimer: 0 };
-  shake = Math.max(shake, 7);
+  impact(0, 4.5, 240);
   addFloatingText(canvas.width * 0.5, canvas.height * 0.22, "WARNING · BOSS", "#ff5da2");
   document.getElementById("bossHud").classList.add("show");
   sfx(120, 0.65, "sawtooth", 0.1);
@@ -215,6 +218,7 @@ function spawnBoss() {
 
 function updateBoss(dt) {
   if (!boss) return;
+  if (gameOver) return;
   boss.t += dt;
   if (boss.flashTimer > 0) boss.flashTimer -= dt;
   if (!boss.entered) {
@@ -229,45 +233,40 @@ function updateBoss(dt) {
   if (nextPhase !== boss.phase) {
     boss.phase = nextPhase;
     enemyBullets = [];
-    shake = Math.max(shake, 8);
+    boss.aim = null;
+    boss.shootTimer = 1.6;
+    impact(35, 4.5, 240);
+    sfx(260, 0.35, "square", 0.07);
     addFloatingText(boss.x, boss.y - 90, "PHASE " + boss.phase, "#ff5da2");
   }
-  boss.shootTimer -= dt;
-  if (boss.shootTimer <= 0 && boss.entered) {
-    const dx = player.x - boss.x;
-    const dy = player.y - boss.y;
-    const len = Math.max(1, Math.hypot(dx, dy));
-    if (boss.phase === 1) {
-      const a = Math.atan2(dy, dx);
-      for (const off of [-0.36, 0, 0.36]) {
-        fireEnemyBullet(boss.x - 36, boss.y, Math.cos(a + off), Math.sin(a + off),
-          CONFIG.enemyBulletSpeed * 0.82, "#ff5da2");
-      }
-      boss.shootTimer = 2.15;
-    } else if (boss.phase === 2) {
-      for (let i = 0; i < 8; i++) {
-        const a = Math.PI * 2 * i / 8 + boss.t;
-        fireEnemyBullet(boss.x, boss.y, Math.cos(a), Math.sin(a),
-          CONFIG.enemyBulletSpeed * 0.68, "#c084fc");
-      }
-      boss.shootTimer = 2.65;
-    } else {
-      fireEnemyBullet(boss.x - 38, boss.y, dx / len, dy / len,
-        CONFIG.enemyBulletSpeed * 1.35, "#fbbf24", "lance");
-      boss.rushTimer = 0.35;
-      boss.shootTimer = 1.55;
+  if (boss.entered) boss.shootTimer -= dt;
+  const i = boss.phase - 1;
+  if (boss.entered && !boss.aim && boss.shootTimer <= [0.62, 0.78, 0.85][i]) {
+    const base = Math.atan2(player.y - boss.y, player.x - (boss.x - 36));
+    boss.wide = !boss.wide;
+    const gap = boss.wide ? 0.28 : 0.2;
+    boss.aim = [[-0.36, 0, 0.36], [-gap - 0.15, -gap, gap, gap + 0.15], [-0.14, 0.14]][i].map((o) => base + o);
+    sfx(150 + i * 60, 0.2, "triangle", 0.05);
+  }
+  if (boss.aim && boss.shootTimer <= 0) {
+    for (const a of boss.aim) {
+      fireEnemyBullet(boss.x - 36, boss.y, Math.cos(a), Math.sin(a),
+        CONFIG.enemyBulletSpeed * [0.82, 0.75, 1.35][i], ["#ff5da2", "#c084fc", "#fbbf24"][i], i === 2 ? "lance" : "orb");
     }
+    if (i === 2) boss.rushTimer = 0.35;
+    boss.aim = null;
+    boss.shootTimer = [2.25, 2.6, 2.15][i];
   }
   if (boss.rushTimer > 0) {
     boss.rushTimer -= dt;
     if (boss.rushTimer <= 0) boss.x -= 48;
   }
-  if (Math.hypot(boss.x - player.x, boss.y - player.y) < 76 + CONFIG.playerHitbox) hitPlayer();
+  if (Math.hypot(boss.x - player.x, boss.y - player.y) < 68 + CONFIG.playerHitbox) hitPlayer();
   const fill = document.getElementById("bossHealthFill");
   fill.style.width = Math.max(0, boss.hp / boss.maxHp * 100) + "%";
   if (boss.hp <= 0) {
     makeExplosion(boss.x, boss.y, "#ff5da2", 3);
-    shake = Math.max(shake, 22);
+    impact(50, 8, 320);
     score += 5000;
     addFloatingText(boss.x, boss.y - 80, "BOSS DEFEATED +5000", "#fbbf24");
     dropPowerup(boss.x, boss.y);
@@ -286,23 +285,30 @@ function hitPlayer() {
   comboRewardTier = 0;
   player.invincible = 2.8;
   enemyBullets = [];
-  shake = Math.max(shake, 14);
+  impact(55, 6, 260);
   slowMoTimer = 0.3;
   makeExplosion(player.x, player.y, "#ff5da2", 1.2);
   sfx(180, 0.15, "sawtooth", 0.11);
   if (lives <= 0) {
     lives = 0;
     gameOver = true;
-    if (score > highScore) {
-      highScore = score;
-      try { localStorage.setItem("vespera-high", String(highScore)); } catch (_) {}
-    }
-    const final = "Skor " + score.toLocaleString("id-ID") + " · Best " + highScore.toLocaleString("id-ID") +
-      " · Combo terbaik " + bestCombo + " · Graze " + grazeCount + " · Bertahan " + formatTime(elapsed);
-    document.getElementById("finalScore").textContent = final;
-    document.getElementById("overlay").classList.add("show");
-    stopBgm();
-    sfx(120, 0.8, "sine", 0.14);
   }
+  updateHud();
+}
+
+// Dipanggil di akhir frame, setelah semua reward selesai dihitung.
+function finishGame() {
+  resetInput();
+  document.body.classList.add("is-over");
+  if (score > highScore) {
+    highScore = score;
+    try { localStorage.setItem("vespera-high", String(highScore)); } catch (_) {}
+  }
+  const final = "Skor " + score.toLocaleString("id-ID") + " · Best " + highScore.toLocaleString("id-ID") +
+    " · Combo terbaik " + bestCombo + " · Graze " + grazeCount + " · Bertahan " + formatTime(elapsed);
+  document.getElementById("finalScore").textContent = final;
+  document.getElementById("overlay").classList.add("show");
+  stopBgm();
+  sfx(120, 0.8, "sine", 0.14);
   updateHud();
 }

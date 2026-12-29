@@ -8,7 +8,6 @@ let touchFire = false;
 let pointerTarget = null;
 let pointerGesture = null;
 let laneTargetX = null;
-let pendingMoveTap = null;
 
 window.addEventListener("keydown", (event) => {
   keys[event.code] = true;
@@ -52,7 +51,6 @@ canvas.addEventListener("pointermove", (event) => {
   if (!pointerGesture.dragging && Math.hypot(dx, dy) >= CANVAS_DRAG_THRESHOLD) {
     pointerGesture.dragging = true;
     laneTargetX = null;
-    cancelPendingMoveTap();
   }
   if (pointerGesture.dragging) pointerTarget = point;
 });
@@ -64,40 +62,27 @@ function endCanvasGesture(event) {
 canvas.addEventListener("pointerup", endCanvasGesture);
 canvas.addEventListener("pointercancel", endCanvasGesture);
 
-function cancelPendingMoveTap() {
-  if (pendingMoveTap && pendingMoveTap.button) {
-    pendingMoveTap.button.classList.remove("armed");
-  }
-  pendingMoveTap = null;
+function resetInput() {
+  for (const code in keys) keys[code] = false;
+  touchFire = false;
+  pointerTarget = pointerGesture = laneTargetX = null;
 }
+window.addEventListener("blur", resetInput);
 
-function moveTwoLanes(direction) {
-  const lanes = [0.18, 0.5, 0.82];
-  const referenceX = laneTargetX ?? player.x;
-  let nearest = 0;
-  for (let i = 1; i < lanes.length; i++) {
-    if (Math.abs(referenceX - lanes[i] * canvas.width) <
-        Math.abs(referenceX - lanes[nearest] * canvas.width)) nearest = i;
-  }
-  const next = Math.max(0, Math.min(lanes.length - 1, nearest + direction * 2));
-  laneTargetX = lanes[next] * canvas.width;
+// Satu ketukan = satu jalur, langsung. Ketuk dua kali = dua jalur.
+function moveLane(direction) {
+  if (gameOver || paused) return;
+  const lanes = [0.18, 0.5, 0.82].map((v) => v * canvas.width);
+  const from = laneTargetX ?? player.x;
+  const next = direction > 0 ? lanes.find((x) => x > from + 2) : lanes.slice().reverse().find((x) => x < from - 2);
+  if (next !== undefined) laneTargetX = next;
   player.facing = direction;
 }
 
 function bindTapMoveButton(id, direction) {
-  const button = document.getElementById(id);
-  button.addEventListener("click", (event) => {
+  document.getElementById(id).addEventListener("pointerdown", (event) => {
     event.preventDefault();
-    const now = performance.now();
-    if (pendingMoveTap && pendingMoveTap.direction === direction &&
-        now - pendingMoveTap.time <= MOVE_DOUBLE_TAP_MS) {
-      cancelPendingMoveTap();
-      moveTwoLanes(direction);
-      return;
-    }
-    cancelPendingMoveTap();
-    pendingMoveTap = { direction, time: now, button };
-    button.classList.add("armed");
+    moveLane(direction);
   });
 }
 
@@ -129,6 +114,7 @@ document.getElementById("audioToggle").addEventListener("click", () => {
 function togglePause() {
   if (gameOver) return;
   paused = !paused;
+  resetInput();
   document.getElementById("pauseOverlay").classList.toggle("show", paused);
   document.getElementById("pauseButton").textContent = paused ? "▶" : "Ⅱ";
   if (paused) stopBgm();

@@ -11,7 +11,8 @@ function updateChargerEnemy(enemy, dt) {
     enemy.chargeTimer -= dt;
     if (enemy.chargeTimer <= 0 && enemy.x < canvas.width * 0.91) {
       enemy.chargeState = "aim";
-      enemy.warning = 0.72;
+      enemy.warning = 0.82;
+      enemy.lockedX = Math.min(player.x, enemy.x - 80);
       enemy.lockedY = player.y;
       enemy.vx = 0;
       addFloatingText(enemy.x, enemy.y - enemy.r - 8, "DASH INCOMING!", "#fb923c");
@@ -20,11 +21,9 @@ function updateChargerEnemy(enemy, dt) {
   } else if (enemy.chargeState === "aim") {
     enemy.warning -= dt;
     if (enemy.warning <= 0) {
-      const dx = player.x - enemy.x;
-      const dy = enemy.lockedY - enemy.y;
-      const angle = Math.atan2(dy, dx);
-      enemy.vx = -Math.max(360, Math.abs(Math.cos(angle) * 560));
-      enemy.vy = Math.max(-250, Math.min(250, Math.sin(angle) * 430));
+      const angle = Math.atan2(enemy.lockedY - enemy.y, enemy.lockedX - enemy.x);
+      enemy.vx = Math.cos(angle) * 560;
+      enemy.vy = Math.sin(angle) * 560;
       enemy.chargeState = "dash";
       enemy.dashTimer = 0.54;
       makeParticles(enemy.x, enemy.y, "#fb923c", 12, 170);
@@ -53,9 +52,7 @@ function updateChargerEnemy(enemy, dt) {
 
 function update(dt) {
   if (paused) return;
-  if (pendingMoveTap && performance.now() - pendingMoveTap.time > MOVE_DOUBLE_TAP_MS) {
-    cancelPendingMoveTap();
-  }
+  if (hitStop > 0) { hitStop -= dt; return; }
   const realDt = dt;
   if (slowMoTimer > 0) {
     slowMoTimer = Math.max(0, slowMoTimer - realDt);
@@ -66,7 +63,7 @@ function update(dt) {
   if (rankFlash > 0) rankFlash -= realDt;
   if (tutorialTimer > 0) tutorialTimer -= realDt;
   for (const key of Object.keys(effectTimers)) effectTimers[key] = Math.max(0, effectTimers[key] - realDt);
-  if (shake > 0) { shake *= Math.pow(0.88, realDt * 60); if (shake < 0.45) shake = 0; }
+  if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - realDt);
   if (gameOver) {
     updateParticles(dt);
     updateFeedback(dt);
@@ -108,7 +105,6 @@ function update(dt) {
   if (moveX !== 0 || moveY !== 0) {
     laneTargetX = null; // keyboard mengambil alih dari target lane sentuh
     pointerTarget = null;
-    cancelPendingMoveTap();
     const length = Math.hypot(moveX, moveY);
     player.x += moveX / length * CONFIG.playerSpeed * dt;
     player.y += moveY / length * CONFIG.playerSpeed * dt;
@@ -189,18 +185,20 @@ function update(dt) {
     }
 
     enemy.shootTimer -= dt * 1000;
-    if (enemy.type === "sniper" && enemy.warning > 0) {
+    if (TELEGRAPH[enemy.type] && enemy.warning > 0) {
       enemy.warning -= dt;
       if (enemy.warning <= 0) {
         enemyShoot(enemy);
-        enemy.shootTimer = 2600 + Math.random() * 550;
+        enemy.shootTimer = (enemy.type === "sniper" ? 2600 : 2100) + Math.random() * 550;
       }
     } else if (enemy.type !== "charger" && enemy.shootTimer <= 0 &&
         enemy.x > 20 && enemy.x < canvas.width - 20) {
-      if (enemy.type === "sniper") {
-        enemy.warning = 1.05;
+      if (TELEGRAPH[enemy.type]) {
+        enemy.warning = TELEGRAPH[enemy.type];
+        enemy.lockedX = player.x;
         enemy.lockedY = player.y;
-        addFloatingText(enemy.x, enemy.y - enemy.r - 8, "LOCK ON", "#fbbf24");
+        if (enemy.type === "sniper") addFloatingText(enemy.x, enemy.y - enemy.r - 8, "LOCK ON", "#fbbf24");
+        if (enemy.type === "bomber") sfx(95, 0.3, "sine", 0.06);
       } else {
         enemyShoot(enemy);
       }
@@ -268,7 +266,7 @@ function update(dt) {
         addFloatingText(player.x, player.y - 66, "10 KILL STREAK · +BOMB", "#fbbf24");
         sfx(980, 0.24, "triangle", 0.08);
       }
-      shake = Math.max(shake, 5);
+      impact(enemy.r >= 35 ? 18 : 0, 2.2, 160);
       makeExplosion(enemy.x, enemy.y, enemy.color || "#c4b5fd", enemy.r > 32 ? 1.4 : 0.8);
       addFloatingText(enemy.x, enemy.y - enemy.r, "+" + (100 * combo), "#fbbf24");
       dropPowerup(enemy.x, enemy.y);
@@ -288,12 +286,15 @@ function update(dt) {
   }
 
   for (const bullet of enemyBullets) {
+    if (gameOver) break;
     bullet.x += bullet.vx * dt;
     bullet.y += bullet.vy * dt;
     const distance = Math.hypot(bullet.x - player.x, bullet.y - player.y);
     if (distance < bullet.r + CONFIG.playerHitbox) {
       bullet.x = -9999;
+      const before = lives;
       hitPlayer();
+      if (lives < before) break; // layar sudah dibersihkan, jangan beri graze
     } else if (!bullet.grazed && distance < bullet.r + CONFIG.playerHitbox + 20) {
       bullet.grazed = true;
       grazeCount++;
@@ -319,6 +320,7 @@ function update(dt) {
     item.phase += dt * 4;
   }
   for (const item of powerups) {
+    if (gameOver) break;
     if (Math.hypot(item.x - player.x, item.y - player.y) < item.r + 24) {
       collectPowerup(item);
       item.collected = true;
@@ -327,7 +329,8 @@ function update(dt) {
   powerups = powerups.filter((item) => !item.collected && item.y < canvas.height + 30);
   updateParticles(dt);
   updateFeedback(dt);
-  updateHud();
+  if (gameOver) finishGame();
+  else updateHud();
 }
 
 function updateFeedback(dt) {

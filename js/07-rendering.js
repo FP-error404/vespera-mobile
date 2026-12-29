@@ -153,21 +153,39 @@ function drawEnemy(enemy) {
     ctx.fillRect(-w / 2, -r - 13, w * Math.max(0, enemy.hp / enemy.maxHp), 5);
   }
 
-  if (enemy.warning > 0) {
-    const targetY = Number.isFinite(enemy.lockedY) ? enemy.lockedY : player.y;
-    ctx.strokeStyle = enemy.type === "charger"
-      ? `rgba(251,146,60,${0.48 + Math.sin(performance.now()/45)*0.35})`
-      : `rgba(255,190,80,${0.45 + Math.sin(performance.now()/50)*0.35})`;
-    ctx.lineWidth = enemy.type === "charger" ? 5 : 2;
-    ctx.setLineDash(enemy.type === "charger" ? [10, 6] : [6, 7]);
-    ctx.beginPath();
-    ctx.moveTo(-r, 0);
-    ctx.lineTo(player.x - enemy.x, targetY - enemy.y);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
   ctx.restore();
 }
+function aimLine(x, y, angle, length, color, width) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.setLineDash([8, 8]);
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + Math.cos(angle) * length, y + Math.sin(angle) * length);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function drawTelegraphs() {
+  ctx.save();
+  ctx.globalAlpha = 0.6 + Math.sin(performance.now() / 60) * 0.3;
+  for (const e of enemies) {
+    const opening = e.type === "shielder" && e.shieldClock >= 1.63 && e.shieldClock < 2.25;
+    if (opening || (e.type === "bomber" && e.warning > 0)) {
+      ctx.strokeStyle = ctx.fillStyle = opening ? "#fde047" : "#c084fc";
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 14 + Math.sin(performance.now() / 80) * 4, 0, Math.PI * 2); ctx.stroke();
+      if (opening) { ctx.font = "bold 11px Arial"; ctx.textAlign = "center"; ctx.fillText("OPENING", e.x, e.y - e.r - 22); }
+    } else if (e.warning > 0) {
+      const angle = Math.atan2(e.lockedY - e.y - (e.type === "charger" ? 0 : 8), e.lockedX - e.x);
+      if (e.type === "charger") aimLine(e.x, e.y, angle, 300, "#fb923c", 5);
+      else aimLine(e.x, e.y + 8, angle, 900, e.type === "sniper" ? "#fbbf24" : "#67e8f9", 2);
+    }
+  }
+  if (boss && boss.aim) for (const a of boss.aim) aimLine(boss.x - 36, boss.y, a, 900, "#ff5da2", 2);
+  ctx.restore();
+}
+
 function drawBoss() {
   if (!boss) return;
   ctx.save();
@@ -296,7 +314,10 @@ function draw(now) {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   ctx.save();
-  if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+  if (shakeTimer > 0) {
+    const amp = 2 * shake * shakeTimer / shakeDur;
+    ctx.translate((Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp);
+  }
   drawParallax(IMAGES.sky, CONFIG.parallax.sky, 0, canvas.height, 1, CONFIG.parallaxDepth.sky);
   drawParallax(IMAGES.castle, CONFIG.parallax.castle, -58, canvas.height + 58, 0.92, CONFIG.parallaxDepth.castle);
 
@@ -312,6 +333,7 @@ function draw(now) {
   drawPowerups();
   drawPlayer(now);
   drawParallax(IMAGES.foreground, CONFIG.parallax.foreground, 0, canvas.height, 0.98, CONFIG.parallaxDepth.foreground);
+  drawTelegraphs();
   drawBullets();
   drawParticles();
   drawFeedback();

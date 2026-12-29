@@ -9,7 +9,14 @@ function formatTime(seconds) {
   return minutes + ":" + rest;
 }
 
+let hudKey = "";
 function updateHud() {
+  document.getElementById("btnBomb").classList.toggle("hint",
+    !gameOver && bombs > 0 && (enemyBullets.length >= 9 || (lives === 1 && enemyBullets.length > 2)));
+  const key = [lives, bombs, score, Math.floor(elapsed), activeWaveLabel, combo,
+    effectTimers.rapid > 0, effectTimers.spread > 0, highScore].join("|");
+  if (key === hudKey) return;
+  hudKey = key;
   const healthPercent = Math.max(0, Math.min(100, lives / MAX_LIVES * 100));
   const healthFill = document.getElementById("playerHealthFill");
   const healthBar = healthFill.parentElement;

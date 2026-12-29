@@ -292,3 +292,13 @@
     .bomb { border-color: rgba(45, 212, 191, .8); }
     .control-btn:active, .control-btn.active { background: rgba(255, 93, 162, .92); }
   }
+
+.hud > div:last-child { min-width: 0; }
+body.is-over .touch-controls { visibility: hidden; }
+body.is-over .control-cluster { pointer-events: none; }
+.control-btn.hint { animation: bombHint .6s ease-in-out infinite alternate; }
+@keyframes bombHint { to { box-shadow: 0 0 0 5px rgba(251,191,36,.75); } }
+@media (max-height: 600px) and (orientation: landscape) {
+  .stage { width: auto; }
+  .hud { right: max(54px, calc(env(safe-area-inset-right) + 18px)); }
+}

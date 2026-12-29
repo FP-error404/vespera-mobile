@@ -35,6 +35,10 @@ let waveRecords = new Map();
 let activeWaveLabel = "WAVE 0 · BERTAHAN";
 let comboRewardTier = 0;
 let shake = 0;
+let shakeTimer = 0;
+let shakeDur = 1;
+let hitStop = 0;
+const sfxLast = {};
 let slowMoTimer = 0;
 let rankFlash = 0;
 let tutorialTimer = 5;
@@ -65,6 +69,9 @@ function ensureAudio() {
 function sfx(freq, dur, type = "square", vol = 0.08) {
   if (!audioEnabled) return;
   try {
+    const key = type + freq, t = performance.now();
+    if (t - (sfxLast[key] || 0) < 60) return;
+    sfxLast[key] = t;
     if (!audioCtx) {
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     }
@@ -134,7 +141,7 @@ function resetGame() {
   spawnTimer = 350;
   shootTimer = 0;
   bombFlash = 0;
-  shake = 0;
+  shake = shakeTimer = hitStop = 0;
   slowMoTimer = 0;
   rankFlash = 0;
   tutorialTimer = 5;
@@ -150,10 +157,8 @@ function resetGame() {
   activeWaveLabel = "WAVE 0 · BERTAHAN";
   comboRewardTier = 0;
   gameOver = false;
-  laneTargetX = null;
-  pointerTarget = null;
-  pointerGesture = null;
-  cancelPendingMoveTap();
+  resetInput();
+  document.body.classList.remove("is-over");
   document.getElementById("overlay").classList.remove("show");
   document.getElementById("pauseOverlay").classList.remove("show");
   document.getElementById("pauseButton").textContent = "Ⅱ";

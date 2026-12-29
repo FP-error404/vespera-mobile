@@ -29,7 +29,12 @@ function useBomb() {
   if (gameOver || paused || bombs <= 0) return;
   bombs--;
   bombFlash = 0.35;
-  shake = Math.max(shake, 18);
+  impact(25, 5, 240);
+  if (enemyBullets.length) {
+    const bonus = enemyBullets.length * 20;
+    score += bonus;
+    addFloatingText(player.x, player.y - 60, "PELURU DIBERSIHKAN +" + bonus, "#5eead4");
+  }
   enemyBullets = [];
   explosions.push({ x: player.x, y: player.y, r: 12, maxR: Math.max(canvas.width, canvas.height) * 0.85, life: 0.34, maxLife: 0.34, color: "#5eead4" });
   for (const enemy of enemies) {
@@ -45,6 +50,14 @@ function useBomb() {
   makeParticles(player.x, player.y, "#5eead4", 42, 360);
   sfx(80, 0.5, "sawtooth", 0.16);
   updateHud();
+}
+
+// Satu pintu untuk hitstop (ms) dan screen shake; tidak ditumpuk, ambil yang terkuat.
+function impact(stopMs, power, ms) {
+  hitStop = Math.max(hitStop, stopMs / 1000);
+  if (shakeTimer > 0 && power < shake * shakeTimer / shakeDur) return;
+  shake = power;
+  shakeTimer = shakeDur = ms / 1000;
 }
 
 function addFloatingText(x, y, text, color = "#ffffff") {
@@ -77,6 +90,7 @@ function collectPowerup(item) {
 }
 
 function makeParticles(x, y, color, count, speed) {
+  count = Math.min(count, 180 - particles.length);
   for (let i = 0; i < count; i++) {
     const angle = Math.random() * Math.PI * 2;
     const velocity = (0.25 + Math.random() * 0.75) * speed;
