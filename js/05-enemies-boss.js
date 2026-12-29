@@ -13,8 +13,9 @@ function spawnEnemy(options = {}) {
     else if (roll < 0.40) type = "drifter";
     else if (roll < 0.60) type = "spreader";
     else if (roll < 0.75) type = "sniper";
-    else if (roll < 0.89) type = "charger";
-    else type = "weaver";
+    else if (roll < 0.80) type = "charger";
+    else if (roll < 0.90) type = "weaver";
+    else type = "bomber";
   }
 
   const stats = {
@@ -24,7 +25,8 @@ function spawnEnemy(options = {}) {
     shielder: { hp: 8 + rank(), r: 35, speed: 57, color: "#a78bfa" },
     orb:      { hp: 11 + rank(), r: 39, speed: 52, color: "#f0abfc" },
     charger:  { hp: 4 + Math.floor(rank() / 2), r: 27, speed: 88, color: "#fb923c" },
-    weaver:   { hp: 3 + Math.floor(rank() / 3), r: 25, speed: 98, color: "#67e8f9" }
+    weaver:   { hp: 3 + Math.floor(rank() / 3), r: 25, speed: 98, color: "#67e8f9" },
+    bomber:   { hp: 4 + Math.floor(rank() / 3), r: 27, speed: 72, color: "#c084fc" }
   }[type];
 
   const y = Math.max(55, Math.min(canvas.height - 95,
@@ -93,7 +95,7 @@ function spawnWave() {
         ["spreader", canvas.height * 0.28, 0],
         ["spreader", canvas.height * 0.72, 0],
         ["sniper", canvas.height * 0.50, 165],
-        ["orb", center, 300]
+        ["bomber", center, 300]
       ]
     }
   ];
@@ -150,7 +152,7 @@ function fireEnemyBullet(x, y, vx, vy, speedScale = 1, color = "#ff5da2", shape 
   if (enemyBullets.length >= CONFIG.maxEnemyBullets) return;
   enemyBullets.push({
     x, y, vx: vx * speedScale, vy: vy * speedScale,
-    r: shape === "lance" ? 5.5 : 4.5,
+    r: shape === "bomb" ? 8 : shape === "lance" ? 5.5 : 4.5,
     grazed: false, color, shape
   });
 }
@@ -186,6 +188,13 @@ function enemyShoot(enemy) {
     // Shielder menembak satu orb terarah, bukan tiga peluru sekaligus.
     fireEnemyBullet(enemy.x, enemy.y, Math.cos(baseAngle), Math.sin(baseAngle),
       speed * 0.68, "#a78bfa", "orb");
+    return;
+  }
+  if (enemy.type === "bomber") {
+    // Bomber penyihir melempar satu proyektil bom berat yang lambat dan mudah dibaca.
+    fireEnemyBullet(enemy.x - 8, enemy.y + 8, dx / distance, dy / distance,
+      speed * 0.62, "#c084fc", "bomb");
+    sfx(150, 0.13, "sawtooth", 0.035);
     return;
   }
   const extra = enemy.type === "sniper" ? 1.42 : enemy.type === "weaver" ? 1.0 : 0.9;

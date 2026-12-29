@@ -90,76 +90,69 @@ function drawPlayer(now) {
 
 function drawEnemy(enemy) {
   const r = enemy.r;
+  const sprite = ENEMY_SPRITES[enemy.type];
+  const bob = Math.sin((enemy.t || 0) * 2.1) * 2.4;
+  const tilt = enemy.type === "orb" || enemy.type === "weaver"
+    ? Math.sin((enemy.t || 0) * 1.6) * 0.045
+    : enemy.type === "charger" ? Math.sin((enemy.t || 0) * 2.4) * 0.025 : 0;
+
   ctx.save();
-  ctx.translate(enemy.x, enemy.y);
-  ctx.fillStyle = enemy.flashTimer > 0 ? "#ffffff" : (enemy.color || "rgba(226,232,240,.92)");
-  ctx.shadowColor = enemy.color || "#c4b5fd";
-  ctx.shadowBlur = enemy.type === "orb" || enemy.type === "charger" ? 18 : 9;
-  ctx.beginPath();
+  ctx.translate(enemy.x, enemy.y + bob);
+  ctx.rotate(tilt);
 
-  if (enemy.type === "sniper") {
-    ctx.moveTo(-r, -r * 0.2); ctx.lineTo(-r * 0.2, -r); ctx.lineTo(r, -r * 0.1);
-    ctx.lineTo(r * 0.25, r); ctx.lineTo(-r, r * 0.25); ctx.closePath();
-  } else if (enemy.type === "charger") {
-    ctx.moveTo(-r, -r * 0.75); ctx.lineTo(r, 0); ctx.lineTo(-r, r * 0.75);
-    ctx.lineTo(-r * 0.48, 0); ctx.closePath();
-  } else if (enemy.type === "weaver") {
-    ctx.moveTo(0, -r); ctx.lineTo(r * 0.82, 0); ctx.lineTo(0, r);
-    ctx.lineTo(-r * 0.82, 0); ctx.closePath();
-  } else if (enemy.type === "orb") {
-    ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2);
-  } else if (enemy.type === "shielder") {
-    for (let i = 0; i < 6; i++) {
-      const a = Math.PI / 3 * i - Math.PI / 6;
-      const px = Math.cos(a) * r;
-      const py = Math.sin(a) * r;
-      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-    }
-    ctx.closePath();
-  } else if (enemy.type === "spreader") {
-    ctx.moveTo(0, -r); ctx.lineTo(r, 0); ctx.lineTo(0, r); ctx.lineTo(-r, 0); ctx.closePath();
-  } else {
-    ctx.arc(0, -r * 0.25, r * 0.78, Math.PI, 0);
-    ctx.lineTo(r * 0.78, r * 0.75);
-    ctx.lineTo(r * 0.42, r * 0.45);
-    ctx.lineTo(r * 0.12, r * 0.78);
-    ctx.lineTo(-r * 0.18, r * 0.45);
-    ctx.lineTo(-r * 0.48, r * 0.78);
-    ctx.lineTo(-r * 0.78, r * 0.45);
-    ctx.closePath();
+  // Shield arc stays behind the knight sprite and opens/closes with its mechanic.
+  if (enemy.type === "shielder") {
+    ctx.strokeStyle = enemy.shieldOpen ? "rgba(94,234,212,.98)" : "rgba(196,181,253,.95)";
+    ctx.lineWidth = enemy.shieldOpen ? 4 : 8;
+    ctx.shadowColor = enemy.shieldOpen ? "#5eead4" : "#a78bfa";
+    ctx.shadowBlur = enemy.shieldOpen ? 17 : 8;
+    ctx.beginPath();
+    ctx.arc(0, 0, r + 9, Math.PI * 0.68, Math.PI * 1.32);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
   }
-  ctx.fill();
-  ctx.shadowBlur = 0;
 
-  if (enemy.type !== "charger") {
+  if (sprite && sprite.complete && sprite.naturalWidth > 0 && !sprite.failed) {
+    const aspect = sprite.naturalWidth / sprite.naturalHeight;
+    const targetH = r * (enemy.type === "orb" ? 2.55 : enemy.type === "shielder" ? 2.62 : 2.58);
+    const targetW = targetH * aspect;
+    ctx.shadowColor = enemy.color || "#c4b5fd";
+    ctx.shadowBlur = enemy.type === "orb" || enemy.type === "charger" ? 15 : 9;
+    if (enemy.flashTimer > 0) ctx.filter = "brightness(2.2) saturate(0.65)";
+    ctx.drawImage(sprite, -targetW / 2, -targetH / 2, targetW, targetH);
+    ctx.filter = "none";
+    ctx.shadowBlur = 0;
+  } else {
+    // Procedural fallback: game tetap berjalan bila salah satu PNG gagal dimuat.
+    ctx.fillStyle = enemy.flashTimer > 0 ? "#ffffff" : (enemy.color || "#a78bfa");
+    ctx.shadowColor = enemy.color || "#c4b5fd";
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.82, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
     ctx.fillStyle = "#24143f";
     ctx.beginPath();
-    ctx.arc(-r * 0.28, -r * 0.25, r * 0.11, 0, Math.PI * 2);
-    ctx.arc(r * 0.28, -r * 0.25, r * 0.11, 0, Math.PI * 2);
+    ctx.arc(-r * 0.25, -r * 0.16, r * 0.12, 0, Math.PI * 2);
+    ctx.arc(r * 0.25, -r * 0.16, r * 0.12, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  if (enemy.type === "shielder") {
-    ctx.strokeStyle = enemy.shieldOpen ? "rgba(94,234,212,.95)" : "rgba(196,181,253,.98)";
-    ctx.lineWidth = enemy.shieldOpen ? 4 : 9;
-    ctx.shadowColor = enemy.shieldOpen ? "#5eead4" : "#a78bfa";
-    ctx.shadowBlur = enemy.shieldOpen ? 18 : 8;
-    // Shield berada di sisi kiri: menghadap arah tembakan pemain.
-    ctx.beginPath(); ctx.arc(0, 0, r + 10, Math.PI * 0.68, Math.PI * 1.32); ctx.stroke();
-    ctx.shadowBlur = 0;
-    if (enemy.shieldOpen) {
-      ctx.fillStyle = "#5eead4"; ctx.font = "bold 10px Arial"; ctx.textAlign = "center";
-      ctx.fillText("OPEN", 0, -r - 16);
-    }
+  if (enemy.type === "shielder" && enemy.shieldOpen) {
+    ctx.fillStyle = "#5eead4";
+    ctx.font = "bold 10px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("OPEN", 0, -r - 17);
   }
 
   if (enemy.hp < enemy.maxHp) {
-    const w = r * 1.65;
-    ctx.fillStyle = "rgba(20,9,31,.8)";
-    ctx.fillRect(-w/2, -r - 12, w, 5);
+    const w = Math.max(r * 1.75, 42);
+    ctx.fillStyle = "rgba(20,9,31,.86)";
+    ctx.fillRect(-w / 2, -r - 13, w, 5);
     ctx.fillStyle = "#5eead4";
-    ctx.fillRect(-w/2, -r - 12, w * Math.max(0, enemy.hp / enemy.maxHp), 5);
+    ctx.fillRect(-w / 2, -r - 13, w * Math.max(0, enemy.hp / enemy.maxHp), 5);
   }
+
   if (enemy.warning > 0) {
     const targetY = Number.isFinite(enemy.lockedY) ? enemy.lockedY : player.y;
     ctx.strokeStyle = enemy.type === "charger"
@@ -167,7 +160,10 @@ function drawEnemy(enemy) {
       : `rgba(255,190,80,${0.45 + Math.sin(performance.now()/50)*0.35})`;
     ctx.lineWidth = enemy.type === "charger" ? 5 : 2;
     ctx.setLineDash(enemy.type === "charger" ? [10, 6] : [6, 7]);
-    ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(player.x - enemy.x, targetY - enemy.y); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-r, 0);
+    ctx.lineTo(player.x - enemy.x, targetY - enemy.y);
+    ctx.stroke();
     ctx.setLineDash([]);
   }
   ctx.restore();
@@ -176,15 +172,27 @@ function drawBoss() {
   if (!boss) return;
   ctx.save();
   ctx.translate(boss.x, boss.y);
-  ctx.fillStyle = boss.flashTimer > 0 ? "#ffffff" : "#a78bfa";
+  const bossSprite = ENEMY_SPRITES.charger;
+  const hasBossSprite = bossSprite && bossSprite.complete && bossSprite.naturalWidth > 0 && !bossSprite.failed;
   ctx.shadowColor = "#ff5da2"; ctx.shadowBlur = 24;
-  ctx.beginPath(); ctx.arc(0, 0, 66, 0, Math.PI * 2); ctx.fill();
+  if (hasBossSprite) {
+    const aspect = bossSprite.naturalWidth / bossSprite.naturalHeight;
+    const h = 164;
+    if (boss.flashTimer > 0) ctx.filter = "brightness(2.1)";
+    ctx.drawImage(bossSprite, -h * aspect / 2, -h / 2, h * aspect, h);
+    ctx.filter = "none";
+  } else {
+    ctx.fillStyle = boss.flashTimer > 0 ? "#ffffff" : "#a78bfa";
+    ctx.beginPath(); ctx.arc(0, 0, 66, 0, Math.PI * 2); ctx.fill();
+  }
   ctx.shadowBlur = 0;
   ctx.strokeStyle = "#f9a8d4"; ctx.lineWidth = 7;
   ctx.beginPath(); ctx.arc(0, 0, 78 + Math.sin(boss.t * 4) * 4, 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = "#24143f";
-  ctx.beginPath(); ctx.arc(-23, -12, 11, 0, Math.PI * 2); ctx.arc(23, -12, 11, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = "#fff"; ctx.fillRect(-8, 18, 16, 7);
+  if (!hasBossSprite) {
+    ctx.fillStyle = "#24143f";
+    ctx.beginPath(); ctx.arc(-23, -12, 11, 0, Math.PI * 2); ctx.arc(23, -12, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.fillRect(-8, 18, 16, 7);
+  }
   ctx.restore();
 }
 
@@ -249,10 +257,22 @@ function drawBullets() {
       ctx.arc(bullet.x, bullet.y, bullet.r, 0, Math.PI * 2);
     }
     ctx.fill();
-    ctx.fillStyle = "#fff";
-    ctx.beginPath();
-    ctx.arc(bullet.x, bullet.y, 2.2, 0, Math.PI * 2);
-    ctx.fill();
+    if (bullet.shape === "bomb") {
+      ctx.fillStyle = "#24143f";
+      ctx.beginPath(); ctx.arc(bullet.x, bullet.y, bullet.r * 0.48, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(bullet.x + 2, bullet.y - bullet.r + 1);
+      ctx.lineTo(bullet.x + 6, bullet.y - bullet.r - 4);
+      ctx.stroke();
+      ctx.fillStyle = "#fff0a6";
+      ctx.beginPath(); ctx.arc(bullet.x + 7, bullet.y - bullet.r - 5, 2, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillStyle = "#fff";
+      ctx.beginPath();
+      ctx.arc(bullet.x, bullet.y, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
   ctx.shadowBlur = 0;
 }

@@ -84,3 +84,16 @@ const IMAGES = {
   foreground: loadImage("asset/latar_4.png"),
   vespera: loadImage("asset/vespera.png")
 };
+
+// Delapan sprite musuh hasil potongan dari ilustrasi asli Vespera.
+// Setiap tipe memakai PNG transparan agar bisa dirender terpisah di canvas.
+const ENEMY_SPRITES = {
+  drifter: loadImage("asset/enemies/drifter.png"),
+  spreader: loadImage("asset/enemies/spreader.png"),
+  orb: loadImage("asset/enemies/orb.png"),
+  sniper: loadImage("asset/enemies/sniper.png"),
+  shielder: loadImage("asset/enemies/shielder.png"),
+  charger: loadImage("asset/enemies/charger.png"),
+  weaver: loadImage("asset/enemies/weaver.png"),
+  bomber: loadImage("asset/enemies/bomber.png")
+};

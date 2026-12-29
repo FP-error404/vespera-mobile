@@ -1,58 +1,34 @@
-# Vespera — Modular Mobile Edition
+# Vespera — Enemy Sprite Integration (V7)
 
-Project HTML5 landscape yang dipisahkan menjadi HTML, CSS, dan JavaScript berdasarkan fitur. Tidak membutuhkan npm, bundler, framework, atau proses build; cocok untuk GitHub Pages.
+Patch ini memasukkan 8 ilustrasi musuh buatan pengguna ke renderer Canvas Vespera.
 
-## Struktur folder
+## Isi patch
+- `asset/enemies/`: 8 PNG transparan individual hasil pemisahan dari gambar sprite yang diberikan.
+- `js/01-config-assets.js`: memuat 8 sprite musuh.
+- `js/05-enemies-boss.js`: menambahkan tipe musuh `bomber` untuk sprite penyihir dan proyektil bom lambat.
+- `js/07-rendering.js`: menggambar sprite asli pada musuh dan boss, dengan fallback prosedural jika gambar gagal dimuat.
+- File V6 gameplay dan balance patch terakhir ikut disertakan pada file yang memang perlu diperbarui agar kompatibel dengan basis project yang diunggah.
 
-```text
-vespera-mobile/
-├── index.html
-├── README.md
-├── css/
-│   └── style.css
-├── js/
-│   ├── 01-config-assets.js
-│   ├── 02-state-audio.js
-│   ├── 03-controls.js
-│   ├── 04-combat.js
-│   ├── 05-enemies-boss.js
-│   ├── 06-update-collisions.js
-│   ├── 07-rendering.js
-│   └── 08-main-hud.js
-└── asset/
-    ├── latar_1.jpg
-    ├── latar_2.png
-    ├── latar_3.png
-    ├── latar_4.png
-    └── vespera.png
-```
+## Pemetaan sprite
+| File | Tipe di game | Desain |
+|---|---|---|
+| `drifter.png` | drifter | Hantu berjubah |
+| `spreader.png` | spreader | Monster kecil bersayap |
+| `orb.png` | orb | Mata berduri |
+| `sniper.png` | sniper | Demon bersayap |
+| `shielder.png` | shielder | Ksatria berperisai |
+| `charger.png` | charger | Kepala naga |
+| `weaver.png` | weaver | Bola mata bersayap |
+| `bomber.png` | bomber | Penyihir pembawa bom |
 
-## Pembagian kode
+## Cara memasang
+1. Ekstrak ZIP ini.
+2. Salin semua folder/file di dalamnya ke root repository `vespera-mobile`.
+3. Izinkan file dengan path yang sama ditimpa.
+4. Pastikan folder `asset/enemies/` ikut ter-upload. Jangan menghapus `asset/` lama.
+5. Commit dan push ke branch `main`.
 
-- `01-config-assets.js`: konfigurasi, data karakter, dan pemuatan gambar.
-- `02-state-audio.js`: state permainan, audio, reset, dan rank.
-- `03-controls.js`: keyboard, touch, drag, dan tombol virtual.
-- `04-combat.js`: menembak, bom, power-up, ledakan, dan partikel.
-- `05-enemies-boss.js`: spawn musuh, formasi wave, pola serangan, dan boss.
-- `06-update-collisions.js`: AI gerakan, fisika, tabrakan, damage, dan timer efek.
-- `07-rendering.js`: parallax, karakter, tipe musuh, peluru, dan efek visual.
-- `08-main-hud.js`: HUD dan game loop.
+Tidak perlu build atau install package tambahan; game tetap memakai Canvas dan JavaScript biasa di GitHub Pages.
 
-## Gameplay update
-
-- Musuh tetap masuk dari sisi kanan.
-- Tujuh tipe musuh memiliki peran/gerakan berbeda: drifter, spreader, sniper, shielder, orb, charger, dan weaver.
-- Charger mengunci posisi player, memberi tanda bahaya, lalu melakukan dash.
-- Sniper memberi tanda lock-on sebelum menembak.
-- Shielder mengurangi damage saat perisai tertutup dan menjadi rentan saat perisai terbuka.
-- Formasi wave berubah-ubah: Vanguard, Staircase, Armored Escort, dan Cross Fire.
-- Wave yang dibersihkan tanpa ada musuh lolos memberi bonus skor dan bom.
-- Combo 5 kill memberi Rapid Surge; combo 10 kill memberi bonus bom dan skor.
-
-## Update GitHub Pages
-
-Salin seluruh isi paket ke root repository, pertahankan nama dan posisi folder `css`, `js`, dan `asset`. Jangan hanya mengganti `index.html`; file HTML memanggil JavaScript dan CSS eksternal.
-
-## Catatan
-
-Asset gambar dipertahankan dari project yang dikirim. File JavaScript dimuat berurutan sebagai script biasa agar bisa dijalankan langsung oleh browser.
+## Catatan aset
+Gambar sumber berisi satu pose untuk tiap musuh, bukan animasi sprite sheet multi-frame. File PNG sudah dipisahkan dan background abu-abu dihapus. Di game, sprite diberi gerakan melayang/tilt ringan. Animasi berjalan/serangan frame-by-frame membutuhkan beberapa pose tambahan per musuh.
