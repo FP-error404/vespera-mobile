@@ -62,6 +62,7 @@ function impact(stopMs, power, ms) {
 }
 
 function addFloatingText(x, y, text, color = "#ffffff") {
+  if (floatingTexts.length >= 30) floatingTexts.shift();
   floatingTexts.push({ x, y, text, color, life: 0.75, maxLife: 0.75, vy: -38 });
 }
 
@@ -70,25 +71,7 @@ function makeExplosion(x, y, color = "#c4b5fd", scale = 1) {
   makeParticles(x, y, color, Math.round(24 * scale), 250 * scale);
 }
 
-function dropPowerup(x, y) {
-  if (Math.random() > 0.24) return;
-  const roll = Math.random() * 24;
-  const type = roll < 3 ? "heal" : roll < 8 ? "bomb" : roll < 12 ? "rapid" : roll < 16 ? "spread" : "score";
-  powerups.push({ x, y, vy: 48, type, r: 15, phase: Math.random() * 6 });
-}
 
-function collectPowerup(item) {
-  if (item.type === "heal") lives = Math.min(MAX_LIVES, lives + 1);
-  if (item.type === "bomb") bombs = Math.min(5, bombs + 1);
-  if (item.type === "rapid") effectTimers.rapid = 8;
-  if (item.type === "spread") effectTimers.spread = 10;
-  if (item.type === "score") score += 500;
-  const labels = { heal: "+1 NYAWA", bomb: "+1 BOM", rapid: "RAPID FIRE", spread: "SPREAD SHOT", score: "+500" };
-  addFloatingText(item.x, item.y - 12, labels[item.type], "#fbbf24");
-  makeExplosion(item.x, item.y, "#fbbf24", 0.6);
-  sfx(660, 0.12, "triangle", 0.07);
-  updateHud();
-}
 
 function makeParticles(x, y, color, count, speed) {
   count = Math.min(count, 180 - particles.length);

@@ -243,20 +243,6 @@ function drawBoss() {
   ctx.restore();
 }
 
-function drawPowerups() {
-  const colors = { heal: "#fb7185", bomb: "#5eead4", rapid: "#fbbf24", spread: "#c084fc", score: "#60a5fa" };
-  const letters = { heal: "+", bomb: "B", rapid: "R", spread: "S", score: "$" };
-  for (const item of powerups) {
-    ctx.save();
-    ctx.translate(item.x, item.y);
-    ctx.fillStyle = colors[item.type];
-    ctx.shadowColor = colors[item.type]; ctx.shadowBlur = 14;
-    ctx.beginPath(); ctx.arc(0, 0, item.r + Math.sin(item.phase) * 2, 0, Math.PI * 2); ctx.fill();
-    ctx.shadowBlur = 0; ctx.fillStyle = "#1b1030"; ctx.font = "bold 17px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(letters[item.type], 0, 1);
-    ctx.restore();
-  }
-}
 
 function drawFeedback() {
   for (const ring of explosions) {

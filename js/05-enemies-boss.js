@@ -159,7 +159,7 @@ function fireEnemyBullet(x, y, vx, vy, speedScale = 1, color = "#ff5da2", shape 
   enemyBullets.push({
     x, y, vx: vx * speedScale, vy: vy * speedScale,
     r: shape === "bomb" ? 8 : shape === "lance" ? 5.5 : 4.5,
-    grazed: false, color, shape
+    grazed: false, color, shape, dmg: shotDamage
   });
 }
 
@@ -339,7 +339,7 @@ function updateBoss(dt) {
       if (h.r) {
         explosions.push({ x: h.x, y: h.y, r: 4, maxR: h.r, life: 0.25, maxLife: 0.25, color: boss.color });
         sfx(90, 0.18, "sawtooth", 0.07);
-        if (Math.hypot(h.x - player.x, h.y - player.y) < h.r + CONFIG.playerHitbox) hitPlayer();
+        if (Math.hypot(h.x - player.x, h.y - player.y) < h.r + CONFIG.playerHitbox) hitPlayer(DAMAGE.bossZone);
       } else {
         fireEnemyBullet(h.x, h.y, Math.cos(h.angle), Math.sin(h.angle),
           CONFIG.enemyBulletSpeed * (0.9 + p * 0.1 + hard * 0.2), boss.color, boss.kind === 1 ? "lance" : "orb");
@@ -366,7 +366,7 @@ function updateBoss(dt) {
       }
     }
   }
-  if (boss.state !== "back" && Math.hypot(boss.x - player.x, boss.y - player.y) < 68 + CONFIG.playerHitbox) hitPlayer();
+  if (boss.state !== "back" && Math.hypot(boss.x - player.x, boss.y - player.y) < 68 + CONFIG.playerHitbox) hitPlayer(DAMAGE.bossBody);
   document.getElementById("bossHealthFill").style.width = Math.max(0, boss.hp / boss.maxHp * 100) + "%";
   if (boss.hp <= 0) {
     makeExplosion(boss.x, boss.y, boss.color, 3);
@@ -382,21 +382,21 @@ function updateBoss(dt) {
   }
 }
 
-function hitPlayer() {
-  if (player.invincible > 0 || gameOver) return;
-  lives--;
+function hitPlayer(damage = DAMAGE.boss) {
+  if (player.invincible > 0 || arsenal.shield > 0 || gameOver) return;
+  playerHp = Math.max(0, playerHp - damage);
+  addFloatingText(player.x, player.y - 30, "-" + damage, "#ef4444");
   combo = 0;
   comboTimer = 0;
   comboRewardTier = 0;
-  player.invincible = 2.8 - heat();
+  player.invincible = 1.4 - 0.4 * heat();
   enemyBullets = [];
   if (boss) boss.q = [];
   impact(55, 6, 260);
   slowMoTimer = 0.3;
   makeExplosion(player.x, player.y, "#ff5da2", 1.2);
   sfx(180, 0.15, "sawtooth", 0.11);
-  if (lives <= 0) {
-    lives = 0;
+  if (playerHp <= 0) {
     gameOver = true;
   }
   updateHud();

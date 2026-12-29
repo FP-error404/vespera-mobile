@@ -12,17 +12,17 @@ function formatTime(seconds) {
 let hudKey = "";
 function updateHud() {
   document.getElementById("btnBomb").classList.toggle("hint",
-    !gameOver && bombs > 0 && (enemyBullets.length >= 9 || (lives === 1 && enemyBullets.length > 2)));
-  const key = [lives, bombs, score, Math.floor(elapsed), activeWaveLabel, combo,
+    !gameOver && bombs > 0 && (enemyBullets.length >= 9 || (playerHp <= 25 && enemyBullets.length > 2)));
+  const key = [playerHp, bombs, score, Math.floor(elapsed), activeWaveLabel, combo,
     effectTimers.rapid > 0, effectTimers.spread > 0, highScore].join("|");
   if (key === hudKey) return;
   hudKey = key;
-  const healthPercent = Math.max(0, Math.min(100, lives / MAX_LIVES * 100));
+  const healthPercent = Math.max(0, Math.min(100, playerHp / MAX_HP * 100));
   const healthFill = document.getElementById("playerHealthFill");
   const healthBar = healthFill.parentElement;
   healthFill.style.width = healthPercent + "%";
-  healthBar.setAttribute("aria-valuenow", String(lives));
-  document.getElementById("lifeCount").textContent = lives + " / " + MAX_LIVES;
+  healthBar.setAttribute("aria-valuenow", String(playerHp));
+  document.getElementById("lifeCount").textContent = playerHp + " / " + MAX_HP;
   document.getElementById("bombs").textContent = "●".repeat(Math.max(0, bombs));
   document.getElementById("score").textContent = score.toLocaleString("id-ID");
   document.getElementById("rank").textContent = "RANK " + rank() + " · " + formatTime(elapsed);
@@ -41,5 +41,3 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
-resetGame();
-requestAnimationFrame(loop);

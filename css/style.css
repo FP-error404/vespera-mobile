@@ -302,3 +302,6 @@ body.is-over .control-cluster { pointer-events: none; }
   .stage { width: auto; }
   .hud { right: max(54px, calc(env(safe-area-inset-right) + 18px)); }
 }
+
+.action-controls .control-btn.ult { position: absolute; right: 0; bottom: calc(100% + 10px); width: 62px; height: 62px; min-width: 0; min-height: 0; color: #c084fc; opacity: .55; }
+.action-controls .control-btn.ult.ready { opacity: 1; box-shadow: 0 0 18px 5px #c084fc; }

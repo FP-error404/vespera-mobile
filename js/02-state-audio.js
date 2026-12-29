@@ -15,7 +15,7 @@ let score = 0;
 let combo = 0;
 let bestCombo = 0;
 let comboTimer = 0;
-let lives = CONFIG.startLives;
+let playerHp = CONFIG.startHp;
 let bombs = CONFIG.startBombs;
 let elapsed = 0;
 let scroll = 0;
@@ -90,23 +90,31 @@ function sfx(freq, dur, type = "square", vol = 0.08) {
   } catch (_) {}
 }
 
+// Musik prosedural berlapis: chord, bass, melodi, drum. Boss menambah lapisan.
+function tone(f, d, type, vol, end) {
+  const t = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (end) o.frequency.exponentialRampToValueAtTime(end, t + d);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + d + 0.02);
+}
 function startBgm() {
   if (!audioEnabled || bgmTimer || !audioCtx) return;
-  const notes = [220, 277.18, 329.63, 440, 329.63, 277.18, 196, 246.94];
+  const chords = [[220, 261.6, 329.6], [174.6, 220, 261.6], [130.8, 164.8, 196], [196, 246.9, 293.7]];
+  const melody = [2, -1, 1, 2, -1, 0, 1, -1, 2, 1, -1, 0, 1, -1, 2, 1];
   bgmTimer = window.setInterval(() => {
-    if (!audioEnabled || paused || gameOver || !audioCtx || audioCtx.state !== "running") return;
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = "triangle";
-    osc.frequency.value = notes[bgmStep++ % notes.length];
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.012, now + 0.025);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.19);
-    osc.connect(gain).connect(audioCtx.destination);
-    osc.start(now);
-    osc.stop(now + 0.2);
-  }, 220);
+    if (!audioEnabled || paused || gameOver || audioCtx.state !== "running") return;
+    const step = bgmStep++ % 16, chord = chords[Math.floor((bgmStep - 1) / 16) % 4];
+    const fight = Boolean(boss), final = fight && boss.phase === 3;
+    if (step === 0) chord.forEach((f) => tone(f, 2.4, "triangle", 0.012));
+    if (step % (fight ? 2 : 4) === 0) tone(chord[0] / 2, 0.25, fight ? "sawtooth" : "triangle", 0.03);
+    if (step % (fight ? 4 : 8) === 0) tone(130, 0.14, "sine", 0.08, 40);
+    if (step % 4 === 2) tone(6000, 0.03, "square", 0.004);
+    const n = melody[step];
+    if (n >= 0) tone(chord[n] * 2, 0.22, "square", 0.009);
+    if (final) tone(chord[step % 3] * 4, 0.1, "sawtooth", 0.008);
+  }, 150);
 }
 
 function stopBgm() {
@@ -137,7 +145,8 @@ function resetGame() {
   combo = 0;
   bestCombo = 0;
   comboTimer = 0;
-  lives = CONFIG.startLives;
+  playerHp = CONFIG.startHp;
+  resetArsenal();
   bombs = CONFIG.startBombs;
   elapsed = 0;
   spawnTimer = 350;

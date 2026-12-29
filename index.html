@@ -16,11 +16,12 @@
     <canvas id="game" width="960" height="540"></canvas>
     <div class="hud">
       <div class="player-status">
-        <div class="health-heading"><span>HP</span><span id="lifeCount">3 / 5</span></div>
-        <div class="player-health" role="progressbar" aria-label="Health player" aria-valuemin="0" aria-valuemax="5" aria-valuenow="3">
+        <div class="health-heading"><span>HP</span><span id="lifeCount">100 / 100</span></div>
+        <div class="player-health" role="progressbar" aria-label="Health player" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
           <span id="playerHealthFill"></span>
         </div>
         <div class="bomb-readout">BOM <span id="bombs">●●●</span></div>
+        <div class="bomb-readout" id="gear">ULT 0%</div>
       </div>
       <div style="text-align:right">
         <b id="score">0</b><br>
@@ -67,6 +68,10 @@
         <span class="control-icon" aria-hidden="true">💣</span>
         <span class="control-label">BOM</span>
       </button>
+      <button id="btnUlt" class="control-btn ult" aria-label="Ultimate Astra Nova">
+        <span class="control-icon" aria-hidden="true">✺</span>
+        <span class="control-label" id="ultPct">0%</span>
+      </button>
     </div>
   </div>
 
@@ -92,5 +97,6 @@
 <script src="js/06-update-collisions.js" defer></script>
 <script src="js/07-rendering.js" defer></script>
 <script src="js/08-main-hud.js" defer></script>
+<script src="js/09-arsenal.js" defer></script>
 </body>
 </html>

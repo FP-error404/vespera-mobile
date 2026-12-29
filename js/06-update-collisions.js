@@ -230,9 +230,10 @@ function update(dt) {
         enemy.hp -= damage;
         enemy.flashTimer = 0.12;
         if (enemy.hp > 0 && !(enemy.type === "shielder" && !enemy.shieldOpen)) {
-          addFloatingText(enemy.x, enemy.y - enemy.r, "-" + (damage % 1 ? damage.toFixed(1) : damage), "#ffffff");
+          damageText(enemy.x, enemy.y - enemy.r, damage, bullet.crit);
         }
         makeParticles(bullet.x, bullet.y, bullet.color, 3, 120);
+        onHit(bullet);
         bullet.x = -9999;
       }
     }
@@ -242,8 +243,10 @@ function update(dt) {
       if (bullet.x > -100 && Math.hypot(bullet.x - boss.x, bullet.y - boss.y) < bullet.r + 67) {
         boss.hp -= bullet.damage;
         boss.flashTimer = 0.09;
-        addFloatingText(boss.x + (Math.random() - 0.5) * 30, boss.y - 66, "-" + bullet.damage, "#ffffff");
+        damageText(boss.x, boss.y - 66, bullet.damage, bullet.crit);
+        gainUlt(bullet.damage * 0.25);
         makeParticles(bullet.x, bullet.y, bullet.color, 4, 150);
+        onHit(bullet);
         bullet.x = -9999;
       }
     }
@@ -255,6 +258,7 @@ function update(dt) {
       enemy.deadProcessed = true;
       combo++;
       kills++;
+      gainUlt(6);
       bestCombo = Math.max(bestCombo, combo);
       comboTimer = 3;
       score += 100 * combo;
@@ -302,12 +306,13 @@ function update(dt) {
     const distance = Math.hypot(bullet.x - player.x, bullet.y - player.y);
     if (distance < bullet.r + CONFIG.playerHitbox) {
       bullet.x = -9999;
-      const before = lives;
-      hitPlayer();
-      if (lives < before) break; // layar sudah dibersihkan, jangan beri graze
+      const before = playerHp;
+      hitPlayer(bullet.dmg);
+      if (playerHp < before) break; // layar sudah dibersihkan, jangan beri graze
     } else if (!bullet.grazed && distance < bullet.r + CONFIG.playerHitbox + 20) {
       bullet.grazed = true;
       grazeCount++;
+      gainUlt(3);
       score += 10;
       addFloatingText(player.x + 12, player.y - 16, "+10 GRAZE", "#5eead4");
       sfx(960, 0.045, "sine", 0.018);
@@ -321,7 +326,7 @@ function update(dt) {
   for (const enemy of enemies) {
     if (Math.hypot(enemy.x - player.x, enemy.y - player.y) < enemy.r + CONFIG.playerHitbox) {
       enemy.hp = 0;
-      hitPlayer();
+      hitPlayer(DAMAGE[enemy.type]);
     }
   }
 
