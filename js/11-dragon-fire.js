@@ -32,6 +32,7 @@ update = function (dt) {
       hitPlayer(DAMAGE.bossZone);
       if (playerHp < before) spawnFx("fire_explosion", player.x, player.y, 120);
       updateHud();
+      if (gameOver) return finishGame();
     }
     const u = Math.random() * reach;
     makeParticles(m.x + c * u, m.y + s * u, Math.random() < 0.5 ? "#ff8a1f" : "#ffd34d", 1, 110);
