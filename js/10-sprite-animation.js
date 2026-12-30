@@ -36,10 +36,22 @@ function drawFrame(name, anim, time, x, y, height) {
   const img = sheet(name);
   if (!img) return false;
   const d = SPRITES[name], a = d.animations[anim] || Object.values(d.animations)[0];
+
+  // Gunakan ukuran cell aktual dari PNG, bukan mengasumsikan semua hasil
+  // generator selalu berukuran 320x320. Beberapa sheet (mis. Dragon dan
+  // Leviathan) memiliki grid yang sama tetapi resolusi sumber lebih kecil.
+  const columns = d.columns || Math.max(1, ...Object.values(d.animations).map((v) => v.frameCount));
+  const rows = d.rows || (Math.max(0, ...Object.values(d.animations).map((v) => v.row)) + 1);
+  const sourceFrameWidth = img.naturalWidth / columns;
+  const sourceFrameHeight = img.naturalHeight / rows;
+  if (!Number.isFinite(sourceFrameWidth) || !Number.isFinite(sourceFrameHeight) ||
+      sourceFrameWidth <= 0 || sourceFrameHeight <= 0 || a.row >= rows) return false;
+
   let f = Math.floor(Math.max(0, time) * 1000 / a.frameDuration);
   f = a.loop ? f % a.frameCount : Math.min(f, a.frameCount - 1);
   const w = height * d.frameWidth / d.frameHeight;
-  ctx.drawImage(img, f * d.frameWidth, a.row * d.frameHeight, d.frameWidth, d.frameHeight,
+  ctx.drawImage(img,
+    f * sourceFrameWidth, a.row * sourceFrameHeight, sourceFrameWidth, sourceFrameHeight,
     x - w * d.anchor.x, y - height * d.anchor.y, w, height);
   return true;
 }
